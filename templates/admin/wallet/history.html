@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Riwayat Dompet{% endblock %}
+{% block content %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/admin/wallet.css') }}"
+/>
+
+{% set income_txs = transactions | selectattr("direction", "equalto", "in") | list %}
+{% set expense_txs = transactions | selectattr("direction", "equalto", "out") | list %}
+
+<div class="print-only print-header">
+  <p class="title">Riwayat Dompet {{ wallet.name }}</p>
+  <div class="meta">
+    <span>Periode: {{ start_date }} s/d {{ end_date }}</span>
+    <span>Total masuk: {{ total_in | idr }}</span>
+    <span>Total keluar: {{ total_out | idr }}</span>
+    <span>Saldo akhir: {{ closing_balance | idr }}</span>
+  </div>
+</div>
+
+<div class="wallet-page">
+  <header class="wallet-header no-print">
+    <div>
+      <p class="note" style="margin:0;">Dompet / {{ wallet.name }}</p>
+      <h1>Riwayat {{ wallet.name }}</h1>
+      <p class="subhead">
+        Lihat transaksi masuk dan keluar untuk dompet ini.
+      </p>
+      <div class="tag-row">
+        <span class="tag">{{ wallet.kind|capitalize }}</span>
+        <span class="tag">{{ "Aktif" if wallet.is_active else "Nonaktif" }}</span>
+        <span class="tag">
+          {{ "Lacak saldo" if wallet.track_balance else "Tidak lacak saldo" }}
+        </span>
+      </div>
+    </div>
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      <button class="button button-secondary" type="button" onclick="window.print()">Cetak</button>
+      <a class="button dash-link" href="{{ url_for('admin.wallet_dashboard') }}">Kembali</a>
+    </div>
+  </header>
+
+  <form class="filters-card" method="get" style="margin-bottom:1rem;">
+    <div>
+      <label for="start">Mulai</label>
+      <input type="date" id="start" name="start" value="{{ start_date }}" />
+    </div>
+    <div>
+      <label for="end">Sampai</label>
+      <input type="date" id="end" name="end" value="{{ end_date }}" />
+    </div>
+    <div>
+      <button class="button" type="submit">Terapkan</button>
+    </div>
+  </form>
+
+  <div class="wallet-grid">
+    <section class="card">
+      <div class="section-title">Ringkasan</div>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label">Saldo awal periode</div>
+          <div class="stat-value">
+            {% if wallet.track_balance %}
+              {{ opening_balance | idr }}
+            {% else %}
+              —
+            {% endif %}
+          </div>
+          <p class="hint">
+            {% if wallet.track_balance %}
+              Saldo sebelum {{ start_date }}.
+            {% else %}
+              Dompet ini tidak dilacak otomatis.
+            {% endif %}
+          </p>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total masuk</div>
+          <div class="stat-value positive">{{ total_in | idr }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total keluar</div>
+          <div class="stat-value negative">{{ total_out | idr }}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Saldo akhir periode</div>
+          <div class="stat-value {{ 'positive' if closing_balance >= 0 else 'negative' }}">
+            {{ closing_balance | idr }}
+          </div>
+        </div>
+      </div>
+      {% if wallet.note %}
+      <p class="note" style="margin-top:0.75rem;">Catatan: {{ wallet.note }}</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="section-title">Info dompet</div>
+      <ul class="wallet-meta">
+        <li><span>ID</span><strong>{{ wallet.wallet_id }}</strong></li>
+        <li><span>Status</span><strong>{{ "Aktif" if wallet.is_active else "Nonaktif" }}</strong></li>
+        <li><span>Jenis</span><strong>{{ wallet.kind|capitalize }}</strong></li>
+        <li><span>Lacak saldo</span><strong>{{ "Ya" if wallet.track_balance else "Tidak" }}</strong></li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="split-grid print-compact">
+    <section class="card">
+      <div class="section-title">Transaksi masuk</div>
+      <p class="note">Total masuk: {{ total_in | idr }}</p>
+      <table class="table wallet-table">
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Dari</th>
+            <th>Jenis</th>
+            <th class="num">Jumlah</th>
+            <th>Catatan</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if income_txs %}
+            {% for tx in income_txs %}
+            <tr>
+              <td>{% if tx.tx_date %}{{ tx.tx_date.strftime("%Y-%m-%d") }}{% else %}-{% endif %}</td>
+              <td>{{ tx.from_wallet_name or "—" }}</td>
+              <td>{{ tx.type }}</td>
+              <td class="num positive">{{ tx.amount | idr }}</td>
+              <td>{{ tx.description or "—" }}</td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="5" class="empty">Belum ada transaksi masuk.</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <div class="section-title">Transaksi keluar</div>
+      <p class="note">Total keluar: {{ total_out | idr }}</p>
+      <table class="table wallet-table">
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Ke</th>
+            <th>Jenis</th>
+            <th class="num">Jumlah</th>
+            <th>Catatan</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if expense_txs %}
+            {% for tx in expense_txs %}
+            <tr>
+              <td>{% if tx.tx_date %}{{ tx.tx_date.strftime("%Y-%m-%d") }}{% else %}-{% endif %}</td>
+              <td>{{ tx.to_wallet_name or "—" }}</td>
+              <td>{{ tx.type }}</td>
+              <td class="num negative">-{{ tx.amount | idr }}</td>
+              <td>{{ tx.description or "—" }}</td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="5" class="empty">Belum ada transaksi keluar.</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </section>
+  </div>
+</div>
+{% endblock %}

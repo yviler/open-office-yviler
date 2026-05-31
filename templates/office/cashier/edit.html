@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Edit Pengeluaran Kasir{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="card" style="margin-bottom: 0.75rem">
+    <h1>Edit Pengeluaran Kasir</h1>
+    <p style="color:#6b7280; margin-top:0.25rem;">
+      {{ line.date|ddmmyyyy }} · Ditulis oleh {{ line.created_by or "-" }}
+    </p>
+  </div>
+
+  <div class="card">
+    <form method="post">
+      <div class="form-group">
+        <label class="label" for="title">Judul</label>
+        <input
+          class="input"
+          id="title"
+          name="title"
+          value="{{ form.title }}"
+          required
+        />
+      </div>
+      <div class="form-group">
+        <label class="label" for="description">Deskripsi</label>
+        <input
+          class="input"
+          id="description"
+          name="description"
+          value="{{ form.description }}"
+        />
+      </div>
+      <div class="form-group">
+        <label class="label" for="amount">Jumlah</label>
+        <input
+          class="input"
+          id="amount"
+          name="amount"
+          type="text"
+          inputmode="decimal"
+          data-money="true"
+          value="{{ form.amount }}"
+          required
+        />
+      </div>
+      {% if current_user.role == 'cashier' %}
+      <div class="form-group">
+        <label class="label" for="request_note">Catatan pengajuan (opsional)</label>
+        <input
+          class="input"
+          id="request_note"
+          name="request_note"
+          placeholder="Tuliskan alasan perubahan"
+        />
+      </div>
+      {% endif %}
+      <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
+        <a class="button button-secondary" href="{{ url_for(cashier_blueprint ~ '.cashier_day', date=line.date.isoformat()) }}">
+          Batal
+        </a>
+        <button class="button" type="submit">Simpan</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

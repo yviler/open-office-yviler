@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Transaksi Vendor{% endblock %}
+{% block content %}
+<style>
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .page-header p {
+    margin: 0;
+    color: #6b7280;
+  }
+  .table-wrap {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  .cell-right {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .badge {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+  .badge-green { background: #dcfce7; color: #14532d; }
+  .badge-yellow { background: #fef9c3; color: #713f12; }
+  .badge-gray { background: #f3f4f6; color: #374151; }
+  .button-danger {
+    background: #ef4444;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 0.35rem 0.8rem;
+    font-size: 0.85rem;
+    cursor: pointer;
+    font-weight: 500;
+  }
+  .button-danger:hover { background: #dc2626; }
+</style>
+
+<div class="container">
+  <div class="page-header">
+    <div>
+      {% if vendor %}
+      <h1>Transaksi Vendor — {{ vendor.name }}</h1>
+      <p>Riwayat pembayaran bulk dan opsi pembatalan.</p>
+      {% else %}
+      <h1>Transaksi Vendor (Admin)</h1>
+      <p>Semua sesi pembayaran bulk ke vendor.</p>
+      {% endif %}
+    </div>
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      {% if vendor %}
+      <a class="button button-secondary" href="{{ url_for('admin.vendors_transactions_detail', vendor_id=vendor.vendor_id) }}">
+        Refresh
+      </a>
+      <a class="button button-secondary" href="{{ url_for('admin.vendors_detail', vendor_id=vendor.vendor_id) }}">
+        Kembali ke vendor
+      </a>
+      {% else %}
+      <a class="button button-secondary" href="{{ url_for('admin.vendors_transactions') }}">
+        Refresh
+      </a>
+      <a class="button button-secondary" href="{{ url_for('admin.vendors_dashboard') }}">
+        Kembali
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    {% if sessions %}
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Tanggal</th>
+          {% if not vendor %}<th>Vendor</th>{% endif %}
+          <th>Dompet</th>
+          <th class="cell-right">Tagihan</th>
+          <th class="cell-right">Dari dompet</th>
+          <th class="cell-right">Pakai kredit</th>
+          <th class="cell-right">Overpayment kredit</th>
+          <th class="cell-right">Sisa kredit</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for txn in sessions %}
+        <tr>
+          <td>{{ txn.payment_date }}</td>
+          {% if not vendor %}
+          <td>
+            <a class="link-small" href="{{ url_for('admin.vendors_detail', vendor_id=txn.vendor_id) }}">
+              {{ txn.vendor_name }}
+            </a>
+          </td>
+          {% endif %}
+          <td>{{ txn.wallet_name }}</td>
+          <td class="cell-right">{{ txn.bill_count }} bill</td>
+          <td class="cell-right">Rp {{ txn.wallet_total|idr }}</td>
+          <td class="cell-right">
+            {% if txn.credit_used > 0 %}Rp {{ txn.credit_used|idr }}{% else %}—{% endif %}
+          </td>
+          <td class="cell-right">
+            {% if txn.overpayment_credit %}
+              Rp {{ txn.overpayment_credit.amount|idr }}
+            {% else %}—{% endif %}
+          </td>
+          <td class="cell-right">
+            {% if txn.overpayment_credit %}
+              Rp {{ txn.overpayment_credit.remaining_amount|idr }}
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            {% if txn.voidable %}
+              <span class="badge badge-green">Bisa dibatalkan</span>
+            {% else %}
+              <span class="badge badge-yellow">Kredit terpakai</span>
+            {% endif %}
+          </td>
+          <td style="text-align:right;">
+            {% if txn.voidable %}
+            <form method="post" action="{{ url_for('admin.vendors_transactions_void') }}"
+                  onsubmit="return confirm('Batalkan seluruh sesi pembayaran ini? Semua tagihan akan kembali ke status sebelumnya.')">
+              <input type="hidden" name="vendor_id" value="{{ txn.vendor_id }}">
+              <input type="hidden" name="payment_date" value="{{ txn.payment_date }}">
+              <input type="hidden" name="wallet_id" value="{{ txn.wallet_id }}">
+              {% if vendor %}
+              <input type="hidden" name="referer_vendor_id" value="{{ vendor.vendor_id }}">
+              {% endif %}
+              <button type="submit" class="button-danger">Batalkan</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="card">
+      <h2>Belum ada transaksi</h2>
+      <p style="color:#6b7280;">Belum ada sesi pembayaran bulk yang tercatat.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block title %}Detail Karyawan{% endblock %}
+{% block content %}
+<style>
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .summary-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    background: #ffffff;
+  }
+  .summary-card .label {
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+  .summary-card .value {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-top: 0.1rem;
+  }
+  .table-wrap {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  .cell-right {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .audit-block {
+    font-size: 0.85rem;
+    color: #374151;
+    background: #f9fafb;
+    border-radius: 6px;
+    padding: 0.35rem 0.5rem;
+    white-space: pre-wrap;
+  }
+</style>
+
+<div class="container">
+  <div class="print-only print-header">
+    <p class="title">Detail Karyawan</p>
+    <div class="meta">
+      <span>Nama: {{ employee.full_name }}</span>
+      <span>ID: {{ employee.employee_id }}</span>
+      <span>Status: {{ "Aktif" if employee.is_active else "Nonaktif" }}</span>
+      <span>Total gaji: {{ total_pay|idr }}</span>
+    </div>
+  </div>
+
+  <div style="margin-bottom: 0.75rem">
+    <p class="note" style="margin: 0">Admin / Karyawan</p>
+    <h1 style="margin: 0.1rem 0 0.3rem">Detail Karyawan</h1>
+    <p class="subhead" style="margin: 0">
+      Riwayat kenaikan dan audit perubahan data.
+    </p>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="label">Nama</div>
+      <div class="value">{{ employee.full_name }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Base pay</div>
+      <div class="value">{{ base_pay|idr }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Kenaikan</div>
+      <div class="value">{{ employee.raise_amount|default(0)|idr }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Total gaji</div>
+      <div class="value">{{ total_pay|idr }}</div>
+    </div>
+  </div>
+
+  <div class="layout-two-col">
+    <div class="left-col">
+      <div class="card" style="margin-bottom: 0.75rem">
+        <h2>Data Karyawan</h2>
+        <table class="table">
+          <tbody>
+            <tr>
+              <th style="width: 180px">ID</th>
+              <td>{{ employee.employee_id }}</td>
+            </tr>
+            <tr>
+              <th>Nama panggilan</th>
+              <td>{{ employee.nickname or "-" }}</td>
+            </tr>
+            <tr>
+              <th>Peran</th>
+              <td>{{ employee.role or "-" }}</td>
+            </tr>
+            <tr>
+              <th>Status</th>
+              <td>{{ "Aktif" if employee.is_active else "Nonaktif" }}</td>
+            </tr>
+            <tr>
+              <th>Tanggal masuk</th>
+              <td>{{ employee.join_date|ddmmyyyy if employee.join_date else "-" }}</td>
+            </tr>
+            <tr>
+              <th>Tanggal keluar</th>
+              <td>{{ employee.leave_date|ddmmyyyy if employee.leave_date else "-" }}</td>
+            </tr>
+            <tr>
+              <th>National ID</th>
+              <td>{{ employee.national_id or "-" }}</td>
+            </tr>
+            <tr>
+              <th>Bank</th>
+              <td>{{ employee.bank_name or "-" }}</td>
+            </tr>
+            <tr>
+              <th>No rekening</th>
+              <td>{{ employee.bank_account_no or "-" }}</td>
+            </tr>
+            <tr>
+              <th>Catatan</th>
+              <td>{{ employee.note or "-" }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="margin-top: 0.75rem">
+          <a class="button button-secondary" href="{{ url_for('admin.employees_edit', employee_id=employee.employee_id) }}">Edit data</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Riwayat Kenaikan</h2>
+        {% if raise_history %}
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th class="cell-right">Nominal</th>
+                <th>Oleh</th>
+                <th>Catatan</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in raise_history %}
+              <tr>
+                <td>{{ row.created_at|ddmmyyyy }}</td>
+                <td class="cell-right">{{ row.raise_amount|idr }}</td>
+                <td>{{ row.created_by_name or row.created_by_username or "-" }}</td>
+                <td>{{ row.note or "-" }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p style="margin: 0; color: #6b7280;">Belum ada riwayat kenaikan.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="right-col">
+      <div class="card">
+        <h2>Audit Perubahan</h2>
+        {% if audit_logs %}
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Oleh</th>
+                <th>Data lama</th>
+                <th>Data baru</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for log in audit_logs %}
+              <tr>
+                <td>{{ log.changed_at|ddmmyyyy }}</td>
+                <td>{{ log.changed_by_name or log.changed_by_username or "-" }}</td>
+                <td><div class="audit-block">{{ log.old_data or "-" }}</div></td>
+                <td><div class="audit-block">{{ log.new_data or "-" }}</div></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p style="margin: 0; color: #6b7280;">Belum ada audit perubahan.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top: 0.75rem; display:flex; gap:0.5rem; flex-wrap:wrap; justify-content:flex-end;">
+    <button class="button button-secondary" type="button" onclick="window.print()">
+      Cetak
+    </button>
+    <a class="button button-secondary" href="{{ url_for('admin.employees_dashboard') }}">Kembali</a>
+  </div>
+</div>
+{% endblock %}

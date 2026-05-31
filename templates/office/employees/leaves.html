@@ -1,0 +1,688 @@
+{% extends "base.html" %}
+{% block title %}Cuti Karyawan{% endblock %}
+{% block content %}
+<style>
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .summary-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    background: #ffffff;
+  }
+  .summary-card .label {
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+  .summary-card .value {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-top: 0.1rem;
+  }
+  .table-wrap {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  .calendar-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #ffffff;
+    margin-bottom: 0.75rem;
+  }
+  .calendar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid #e5e7eb;
+    background: #f9fafb;
+    flex-wrap: wrap;
+  }
+  .calendar-header h2 {
+    margin: 0.1rem 0 0;
+  }
+  .calendar-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .calendar-period-form {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .calendar-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+  }
+  .calendar-table th,
+  .calendar-table td {
+    border: 1px solid #e5e7eb;
+    vertical-align: top;
+    padding: 0.35rem 0.4rem;
+  }
+  .calendar-table th {
+    background: #f3f4f6;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #6b7280;
+  }
+  .calendar-cell {
+    height: 140px;
+  }
+  .calendar-cell.outside {
+    background: #f8fafc;
+    color: #9ca3af;
+  }
+  .calendar-cell.day-approved {
+    background: #ecfdf3;
+  }
+  .calendar-cell.day-pending {
+    background: #fff7ed;
+  }
+  .calendar-cell.day-both {
+    background: #fef3c7;
+  }
+  .calendar-cell.day-holiday {
+    border-left: 3px solid #ef4444;
+  }
+  .date-row {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+  }
+  .badge {
+    display: inline-block;
+    padding: 0.15rem 0.45rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    margin-right: 0.2rem;
+    margin-bottom: 0.2rem;
+  }
+  .badge-pending {
+    background: #fed7aa;
+    color: #9a3412;
+  }
+  .badge-approved {
+    background: #bbf7d0;
+    color: #166534;
+  }
+  .holiday-name {
+    font-size: 0.7rem;
+    color: #b91c1c;
+    margin-top: 0.3rem;
+  }
+  .calendar-name-group {
+    margin-top: 0.3rem;
+  }
+  .calendar-name-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .calendar-name-label.pending {
+    color: #9a3412;
+  }
+  .calendar-name-label.approved {
+    color: #166534;
+  }
+  .name-list {
+    margin: 0.15rem 0 0;
+    padding-left: 1rem;
+    font-size: 0.72rem;
+  }
+  .name-list li {
+    margin: 0.1rem 0;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.6rem;
+  }
+  .status-pill {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    background: #f3f4f6;
+    color: #374151;
+  }
+  .status-pending { background: #fef9c3; color: #854d0e; }
+  .status-approved { background: #dcfce7; color: #14532d; }
+  .status-denied { background: #fee2e2; color: #991b1b; }
+  .status-cancelled { background: #e5e7eb; color: #374151; }
+  .half-note {
+    font-size: 0.8rem;
+    color: #6b7280;
+  }
+  .checkbox-row {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    font-size: 0.85rem;
+    color: #4b5563;
+  }
+  .print-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+  .print-summary-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #ffffff;
+    padding: 0.75rem 0.9rem;
+  }
+  .print-summary-card h3 {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+  }
+  .empty-note {
+    margin: 0;
+    color: #6b7280;
+    font-size: 0.9rem;
+  }
+
+  @media (max-width: 720px) {
+    .calendar-cell {
+      height: auto;
+      min-height: 120px;
+    }
+    .print-summary-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media print {
+    .calendar-card {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .calendar-table {
+      font-size: 0.72rem;
+    }
+    .calendar-table th,
+    .calendar-table td {
+      padding: 0.22rem 0.28rem;
+    }
+    .calendar-cell {
+      height: auto;
+      min-height: 0;
+    }
+    .name-list {
+      font-size: 0.65rem;
+    }
+    .print-summary-card {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+  }
+</style>
+
+<div class="container">
+  <div class="print-only print-header">
+    <p class="title">Kalender Cuti Karyawan</p>
+    <div class="meta">
+      <span>Bulan: {{ period_start.strftime("%B %Y") }}</span>
+      <span>Pending bulan ini: {{ monthly_leave_summary.pending|length }}</span>
+      <span>Approved bulan ini: {{ monthly_leave_summary.approved|length }}</span>
+    </div>
+  </div>
+
+  <div style="margin-bottom: 0.75rem">
+    <p class="note" style="margin: 0">Office / Karyawan</p>
+    <h1 style="margin: 0.1rem 0 0.3rem">Cuti Karyawan</h1>
+    <p class="subhead" style="margin: 0">
+      Lihat kalender bulanan saat mengatur cuti, lalu cetak ringkasannya bila perlu.
+    </p>
+    <div class="no-print" style="margin-top: 0.5rem">
+      <button class="button button-secondary" type="button" onclick="window.print()">
+        Cetak kalender
+      </button>
+    </div>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="label">Pending</div>
+      <div class="value">{{ summary.pending }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Disetujui</div>
+      <div class="value">{{ summary.approved }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Ditolak</div>
+      <div class="value">{{ summary.denied }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Dibatalkan</div>
+      <div class="value">{{ summary.cancelled }}</div>
+    </div>
+  </div>
+
+  <div class="calendar-card">
+    <div class="calendar-header">
+      <div>
+        <div class="half-note">Kalender cuti bulan berjalan</div>
+        <h2>{{ period_start.strftime("%B %Y") }}</h2>
+      </div>
+      <div class="calendar-toolbar no-print">
+        <a class="button button-secondary" href="{{ url_for('office.employees_leaves', period=prev_period_value) }}">&lt;</a>
+        <form class="calendar-period-form" method="get" action="{{ url_for('office.employees_leaves') }}">
+          <input class="input" type="month" name="period" value="{{ period_value }}" />
+          <button class="button" type="submit">Lihat</button>
+        </form>
+        <a class="button button-secondary" href="{{ url_for('office.employees_leaves', period=next_period_value) }}">&gt;</a>
+      </div>
+    </div>
+    <table class="calendar-table">
+      <thead>
+        <tr>
+          <th>Sen</th>
+          <th>Sel</th>
+          <th>Rab</th>
+          <th>Kam</th>
+          <th>Jum</th>
+          <th>Sab</th>
+          <th>Min</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for week in calendar_weeks %}
+        <tr>
+          {% for day in week %}
+          {% set cell_classes = [] %}
+          {% if not day.in_month %}{% set _ = cell_classes.append('outside') %}{% endif %}
+          {% if day.has_pending and day.has_approved %}
+            {% set _ = cell_classes.append('day-both') %}
+          {% elif day.has_approved %}
+            {% set _ = cell_classes.append('day-approved') %}
+          {% elif day.has_pending %}
+            {% set _ = cell_classes.append('day-pending') %}
+          {% endif %}
+          {% if day.is_holiday %}{% set _ = cell_classes.append('day-holiday') %}{% endif %}
+          <td class="calendar-cell {{ ' '.join(cell_classes) }}">
+            <div class="date-row">
+              <span>{{ day.date.day }}</span>
+              {% if day.is_holiday %}
+              <span class="half-note">Libur</span>
+              {% endif %}
+            </div>
+            {% if day.has_pending or day.has_approved %}
+            <div style="margin-top: 0.3rem">
+              {% if day.has_pending %}
+              <span class="badge badge-pending">{{ day.pending_count }} pending</span>
+              {% endif %}
+              {% if day.has_approved %}
+              <span class="badge badge-approved">{{ day.approved_count }} approved</span>
+              {% endif %}
+            </div>
+            {% endif %}
+            {% if day.pending_names %}
+            <div class="calendar-name-group">
+              <div class="calendar-name-label pending">Pending</div>
+              <ul class="name-list">
+                {% for name in day.pending_names %}
+                <li>{{ name }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+            {% endif %}
+            {% if day.approved_names %}
+            <div class="calendar-name-group">
+              <div class="calendar-name-label approved">Approved</div>
+              <ul class="name-list">
+                {% for name in day.approved_names %}
+                <li>{{ name }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+            {% endif %}
+            {% if day.holiday_names %}
+            <div class="holiday-name">{{ day.holiday_names|join(", ") }}</div>
+            {% endif %}
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="print-only">
+    <div class="print-summary-grid">
+      <div class="print-summary-card">
+        <h3>Pengajuan Bulan Ini</h3>
+        {% if monthly_leave_summary.pending %}
+        <table class="table table-compact">
+          <thead>
+            <tr>
+              <th>Nama</th>
+              <th>Jabatan</th>
+              <th>Tanggal</th>
+              <th>Jenis</th>
+              <th>Alasan</th>
+              <th>Total cuti disetujui</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for leave in monthly_leave_summary.pending %}
+            <tr>
+              <td>{{ leave.full_name }}</td>
+              <td>{{ leave.employee_role or "-" }}</td>
+              <td>
+                {% if leave.start_date == leave.end_date %}
+                  {{ leave.start_date|ddmmyyyy }}
+                {% else %}
+                  {{ leave.start_date|ddmmyyyy }} - {{ leave.end_date|ddmmyyyy }}
+                {% endif %}
+                {% if leave.start_half or leave.end_half %}
+                  <div class="half-note">1/2 hari</div>
+                {% endif %}
+              </td>
+              <td>{{ leave.leave_type }}</td>
+              <td>{{ leave.reason or "-" }}</td>
+              <td>{{ leave.total_approved_days }} hari</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <p class="empty-note">Tidak ada pengajuan pending di bulan ini.</p>
+        {% endif %}
+      </div>
+
+      <div class="print-summary-card">
+        <h3>Cuti Disetujui Bulan Ini</h3>
+        {% if monthly_leave_summary.approved %}
+        <table class="table table-compact">
+          <thead>
+            <tr>
+              <th>Nama</th>
+              <th>Jabatan</th>
+              <th>Tanggal</th>
+              <th>Jenis</th>
+              <th>Alasan</th>
+              <th>Total cuti disetujui</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for leave in monthly_leave_summary.approved %}
+            <tr>
+              <td>{{ leave.full_name }}</td>
+              <td>{{ leave.employee_role or "-" }}</td>
+              <td>
+                {% if leave.start_date == leave.end_date %}
+                  {{ leave.start_date|ddmmyyyy }}
+                {% else %}
+                  {{ leave.start_date|ddmmyyyy }} - {{ leave.end_date|ddmmyyyy }}
+                {% endif %}
+                {% if leave.start_half or leave.end_half %}
+                  <div class="half-note">1/2 hari</div>
+                {% endif %}
+              </td>
+              <td>{{ leave.leave_type }}</td>
+              <td>{{ leave.reason or "-" }}</td>
+              <td>{{ leave.total_approved_days }} hari</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <p class="empty-note">Tidak ada cuti approved di bulan ini.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="layout-two-col no-print">
+    <div class="left-col">
+      <div class="card">
+        <h2>Daftar Cuti</h2>
+        {% if leaves %}
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Karyawan</th>
+                <th>Jenis</th>
+                <th>Durasi</th>
+                <th>Status</th>
+                <th>Catatan</th>
+                <th>Ubah</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for leave in leaves %}
+              <tr>
+                <td>
+                  {% if leave.requested_start_date == leave.requested_end_date %}
+                    {{ leave.requested_start_date|ddmmyyyy }}
+                  {% else %}
+                    {{ leave.requested_start_date|ddmmyyyy }} - {{ leave.requested_end_date|ddmmyyyy }}
+                  {% endif %}
+                  {% if leave.requested_start_half or leave.requested_end_half %}
+                    <div class="half-note">Setengah hari</div>
+                  {% endif %}
+                  {% if leave.approved_start_date %}
+                    <div class="half-note">
+                      Disetujui:
+                      {% if leave.approved_start_date == leave.approved_end_date %}
+                        {{ leave.approved_start_date|ddmmyyyy }}
+                      {% else %}
+                        {{ leave.approved_start_date|ddmmyyyy }} - {{ leave.approved_end_date|ddmmyyyy }}
+                      {% endif %}
+                      {% if leave.approved_start_half or leave.approved_end_half %}
+                        (1/2 hari)
+                      {% endif %}
+                    </div>
+                  {% endif %}
+                </td>
+                <td>{{ leave.full_name }}</td>
+                <td>
+                  <strong>{{ leave.leave_type }}</strong>
+                  <div class="half-note">{{ "Paid" if leave.is_paid else "Unpaid" }}</div>
+                </td>
+                <td>
+                  {{ leave.requested_length }} hari
+                  {% if leave.approved_length %}
+                    <div class="half-note">Disetujui: {{ leave.approved_length }} hari</div>
+                  {% endif %}
+                </td>
+                <td>
+                  <span class="status-pill status-{{ leave.status }}">
+                    {{ leave.status }}
+                  </span>
+                </td>
+                <td>
+                  {{ leave.reason or "-" }}
+                  {% if leave.decision_note %}
+                    <div class="half-note">Catatan admin: {{ leave.decision_note }}</div>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if leave.status == "pending" and current_user.role in ["staff", "admin", "manager"] %}
+                  <details>
+                    <summary class="link-small">Ubah</summary>
+                    <form method="post" action="{{ url_for('office.employees_leaves_update', leave_id=leave.leave_id) }}" style="margin-top:0.5rem;">
+                      <input type="hidden" name="period" value="{{ period_value }}" />
+                      <div class="form-group">
+                        <label class="label">Karyawan</label>
+                        <select class="input" name="employee_id" required>
+                          {% for emp in employees %}
+                          <option value="{{ emp.employee_id }}" {% if emp.employee_id == leave.employee_id %}selected{% endif %}>
+                            {{ emp.full_name }}
+                          </option>
+                          {% endfor %}
+                        </select>
+                      </div>
+                      <div class="form-group">
+                        <label class="label">Jenis cuti</label>
+                        <select class="input" name="leave_type_id" required>
+                          {% for leave_type in leave_types %}
+                          <option value="{{ leave_type.leave_type_id }}" {% if leave_type.leave_type_id == leave.leave_type_id %}selected{% endif %}>
+                            {{ leave_type.name }}
+                          </option>
+                          {% endfor %}
+                        </select>
+                      </div>
+                      <div class="form-group">
+                        <label class="label">Status bayar</label>
+                        <select class="input" name="is_paid">
+                          <option value="1" {% if leave.is_paid %}selected{% endif %}>Paid</option>
+                          <option value="0" {% if not leave.is_paid %}selected{% endif %}>Unpaid</option>
+                        </select>
+                      </div>
+                      <div class="form-grid">
+                        <div class="form-group">
+                          <label class="label">Tanggal mulai</label>
+                          <input
+                            class="input"
+                            type="date"
+                            name="requested_start_date"
+                            value="{{ leave.requested_start_date.isoformat() }}"
+                            required
+                          />
+                        </div>
+                        <div class="form-group">
+                          <label class="label">Tanggal selesai</label>
+                          <input
+                            class="input"
+                            type="date"
+                            name="requested_end_date"
+                            value="{{ leave.requested_end_date.isoformat() }}"
+                            required
+                          />
+                        </div>
+                      </div>
+                      <div class="checkbox-row" style="margin-top:0.35rem;">
+                        <label><input type="checkbox" name="requested_start_half" {% if leave.requested_start_half %}checked{% endif %} /> 1/2 awal</label>
+                        <label><input type="checkbox" name="requested_end_half" {% if leave.requested_end_half %}checked{% endif %} /> 1/2 akhir</label>
+                      </div>
+                      <div class="form-group" style="margin-top:0.35rem;">
+                        <label class="label">Alasan</label>
+                        <textarea class="input" name="reason" rows="2">{{ leave.reason or "" }}</textarea>
+                      </div>
+                      <button class="button button-secondary" type="submit" style="margin-top:0.35rem;">
+                        Simpan
+                      </button>
+                    </form>
+                  </details>
+                  {% else %}
+                  -
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p style="margin: 0; color: #6b7280;">Belum ada pengajuan cuti.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="right-col">
+      <div class="card">
+        <details>
+        <summary style="cursor:pointer; font-size:1.1rem; font-weight:700; padding:0.1rem 0 0.5rem;">Ajukan Cuti</summary>
+        <form method="post" action="{{ url_for('office.employees_leaves_request') }}">
+          <input type="hidden" name="period" value="{{ period_value }}" />
+          <div class="form-group">
+            <label class="label" for="employee_id">Karyawan</label>
+            <select class="input" id="employee_id" name="employee_id" required>
+              <option value="">Pilih karyawan</option>
+              {% for emp in employees %}
+              <option value="{{ emp.employee_id }}">{{ emp.full_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="label" for="leave_type_id">Jenis cuti</label>
+              <select class="input" id="leave_type_id" name="leave_type_id" required>
+                <option value="">Pilih jenis cuti</option>
+                {% for leave_type in leave_types %}
+                <option value="{{ leave_type.leave_type_id }}">{{ leave_type.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="label" for="is_paid">Status bayar</label>
+              <select class="input" id="is_paid" name="is_paid">
+                <option value="1">Paid</option>
+                <option value="0">Unpaid</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="label" for="requested_start_date">Tanggal mulai</label>
+              <input
+                class="input"
+                type="date"
+                id="requested_start_date"
+                name="requested_start_date"
+                value="{{ today }}"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label class="label" for="requested_end_date">Tanggal selesai</label>
+              <input
+                class="input"
+                type="date"
+                id="requested_end_date"
+                name="requested_end_date"
+                value="{{ today }}"
+                required
+              />
+            </div>
+          </div>
+          <div class="form-group">
+            <div class="checkbox-row">
+              <label><input type="checkbox" name="requested_start_half" /> Setengah hari di awal</label>
+              <label><input type="checkbox" name="requested_end_half" /> Setengah hari di akhir</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="label" for="reason">Alasan</label>
+            <textarea class="input" id="reason" name="reason" rows="3"></textarea>
+          </div>
+          <div style="text-align: right">
+            <button class="button" type="submit">Ajukan cuti</button>
+          </div>
+        </form>
+        </details>
+      </div>
+
+      <div class="card" style="margin-top: 0.75rem">
+        <h2>Catatan</h2>
+        <ul style="padding-left: 1.1rem; margin: 0; font-size: 0.9rem">
+          <li>Setengah hari hanya bisa di awal atau di akhir.</li>
+          <li>Admin dapat mengubah tanggal approval.</li>
+          <li>Status paid/unpaid diatur per pengajuan.</li>
+          <li>Kalender menampilkan nama pengaju pending dan approved per hari.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

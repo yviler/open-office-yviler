@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Approval Perubahan{% endblock %}
+{% block content %}
+<style>
+  .table-wrap {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    background: #ffffff;
+  }
+  .approvals-table {
+    min-width: 1420px;
+  }
+  .approvals-table th,
+  .approvals-table td {
+    vertical-align: top;
+  }
+  .audit-block {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.65rem 0.8rem;
+    font-size: 0.8rem;
+    min-width: 250px;
+    box-sizing: border-box;
+  }
+  .audit-grid {
+    display: grid;
+    grid-template-columns: minmax(88px, 110px) minmax(0, 1fr);
+    gap: 0.35rem 0.75rem;
+    margin: 0;
+  }
+  .audit-grid dt {
+    font-weight: 600;
+    color: #475569;
+  }
+  .audit-grid dd {
+    margin: 0;
+    color: #0f172a;
+    min-width: 0;
+  }
+  .audit-value {
+    display: block;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 0.25rem 0.45rem;
+    line-height: 1.4;
+    word-break: normal;
+    overflow-wrap: anywhere;
+  }
+  .audit-empty {
+    color: #94a3b8;
+  }
+  .action-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    min-width: 220px;
+  }
+  .action-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.45rem;
+    align-items: center;
+  }
+  .note-input {
+    min-width: 0;
+  }
+  .meta-cell {
+    white-space: nowrap;
+  }
+  .entity-cell {
+    min-width: 180px;
+  }
+  .audit-cell {
+    width: 290px;
+  }
+  @media (max-width: 960px) {
+    .container {
+      padding: 1rem;
+    }
+    .approvals-table {
+      min-width: 1260px;
+    }
+  }
+</style>
+
+<div class="container">
+  <div class="tagihan-header" style="margin-bottom: 1rem">
+    <div>
+      <h1>Approval Perubahan</h1>
+      <p>Daftar perubahan yang menunggu persetujuan.</p>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    {% if approvals %}
+    <table class="table approvals-table">
+      <thead>
+        <tr>
+          <th>Tanggal</th>
+          <th>Modul</th>
+          <th>Karyawan</th>
+          <th>Aksi</th>
+          <th>Pengaju</th>
+          <th>Data lama</th>
+          <th>Data baru</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for req in approvals %}
+        <tr>
+          <td class="meta-cell">{{ req.requested_at|ddmmyyyy }}</td>
+          <td class="entity-cell">
+            {% if req.entity_type == "employee_attendance_monthly_change" and req.new_data and req.new_data.get("period") %}
+            {{ req.entity_type }} {{ req.new_data.get("period") }}
+            {% else %}
+            {{ req.entity_type }} #{{ req.entity_id }}
+            {% endif %}
+          </td>
+          <td class="meta-cell">{{ req.employee_name if req.entity_type in ["employee_loan_monthly", "employee_loan_balance_adjustment"] else "-" }}</td>
+          <td class="meta-cell">{{ req.action }}</td>
+          <td class="meta-cell">{{ req.requested_by.full_name if req.requested_by else "-" }}</td>
+          <td class="audit-cell">
+            <div class="audit-block">
+              {% if req.old_data %}
+              <dl class="audit-grid">
+                {% for key, value in req.old_data|dictsort %}
+                <dt>{{ key }}</dt>
+                <dd>
+                  <span class="audit-value">
+                    {% if key == "rows" and value is not none %}
+                    {{ value|length }} baris
+                    {% else %}
+                    {{ value if value is not none else "-" }}
+                    {% endif %}
+                  </span>
+                </dd>
+                {% endfor %}
+              </dl>
+              {% else %}
+              <span class="audit-empty">-</span>
+              {% endif %}
+            </div>
+          </td>
+          <td class="audit-cell">
+            <div class="audit-block">
+              {% if req.new_data %}
+              <dl class="audit-grid">
+                {% for key, value in req.new_data|dictsort %}
+                <dt>{{ key }}</dt>
+                <dd>
+                  <span class="audit-value">
+                    {% if key == "rows" and value is not none %}
+                    {{ value|length }} baris
+                    {% else %}
+                    {{ value if value is not none else "-" }}
+                    {% endif %}
+                  </span>
+                </dd>
+                {% endfor %}
+              </dl>
+              {% else %}
+              <span class="audit-empty">-</span>
+              {% endif %}
+            </div>
+          </td>
+          <td style="text-align:right;">
+            <div class="action-row">
+              <form class="action-form" method="post" action="{{ url_for('admin.approvals_approve', request_id=req.request_id) }}">
+                <input class="input note-input" type="text" name="review_note" placeholder="Catatan (opsional)" />
+                <button class="button" type="submit">Approve</button>
+              </form>
+              <form class="action-form" method="post" action="{{ url_for('admin.approvals_reject', request_id=req.request_id) }}">
+                <input class="input note-input" type="text" name="review_note" placeholder="Catatan (opsional)" />
+                <button class="button button-secondary" type="submit">Reject</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="card">
+      <h2>Tidak ada approval</h2>
+      <p style="color:#6b7280;">Semua perubahan sudah ditangani.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

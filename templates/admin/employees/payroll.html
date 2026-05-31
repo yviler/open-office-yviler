@@ -1,0 +1,344 @@
+{% extends "base.html" %}
+{% block title %}Payroll{% endblock %}
+{% block content %}
+<style>
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .summary-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    background: #ffffff;
+  }
+  .summary-card .label {
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+  .summary-card .value {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-top: 0.1rem;
+  }
+  .table-wrap {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  .cell-right {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .inline-form {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .badge {
+    display: inline-block;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: #f3f4f6;
+    color: #374151;
+    font-size: 0.8rem;
+  }
+  .warning-box {
+    border: 1px solid #fbbf24;
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+    background: #fffbeb;
+    margin-bottom: 0.75rem;
+  }
+  .warning-box h3 {
+    margin: 0 0 0.35rem;
+    font-size: 1rem;
+    color: #92400e;
+  }
+  .warning-box p {
+    margin: 0;
+    color: #92400e;
+    font-size: 0.88rem;
+  }
+</style>
+
+<div class="container">
+  <div style="margin-bottom: 0.75rem">
+    <p class="note" style="margin: 0">Admin / Karyawan</p>
+    <h1 style="margin: 0.1rem 0 0.3rem">Payroll</h1>
+    <p class="subhead" style="margin: 0">
+      Ringkasan gaji, absensi, potongan, dan metode pembayaran.
+    </p>
+  </div>
+
+  <div class="card" style="margin-bottom: 0.75rem">
+    <form class="inline-form" method="get" action="{{ url_for('admin.employees_payroll') }}">
+      <label class="label" for="payroll_id">Pilih payroll</label>
+      <select class="input" id="payroll_id" name="payroll_id">
+        {% if payrolls %}
+          {% for run in payrolls %}
+          <option value="{{ run.payroll_id }}" {% if payroll and payroll.payroll_id == run.payroll_id %}selected{% endif %}>
+            #{{ run.payroll_id }} • {{ run.period_start|ddmmyyyy }} - {{ run.period_end|ddmmyyyy }}
+          </option>
+          {% endfor %}
+        {% else %}
+          <option value="">Belum ada payroll</option>
+        {% endif %}
+      </select>
+      <button class="button button-secondary" type="submit">Lihat</button>
+      {% if payroll %}
+      <span class="badge">Run {{ payroll.run_date|ddmmyyyy }}</span>
+      {% endif %}
+    </form>
+    {% if payroll and payroll.description %}
+    <p class="note" style="margin: 0.35rem 0 0">{{ payroll.description }}</p>
+    {% endif %}
+  </div>
+
+  <div class="card" style="margin-bottom: 0.75rem">
+    <h2>Buat Payroll Baru</h2>
+    <form class="inline-form" method="post" action="{{ url_for('admin.employees_payroll_run') }}">
+      <label class="label" for="period_start">Periode mulai</label>
+      <input class="input" type="date" id="period_start" name="period_start" value="{{ form_values.period_start }}" required />
+      <label class="label" for="period_end">Periode akhir</label>
+      <input class="input" type="date" id="period_end" name="period_end" value="{{ form_values.period_end }}" required />
+      <label class="label" for="run_date">Tanggal run</label>
+      <input class="input" type="date" id="run_date" name="run_date" value="{{ form_values.run_date }}" required />
+      <label class="label" for="wallet_id">Metode bayar</label>
+      <select class="input" id="wallet_id" name="wallet_id">
+        <option value="">-</option>
+        {% for wallet in wallets %}
+        <option value="{{ wallet.wallet_id }}" {% if form_values.wallet_id|string == wallet.wallet_id|string %}selected{% endif %}>{{ wallet.name }} ({{ wallet.kind }})</option>
+        {% endfor %}
+      </select>
+      <input class="input" type="text" name="description" value="{{ form_values.description }}" placeholder="Catatan payroll (opsional)" />
+      <button class="button button-secondary" type="submit" formaction="{{ url_for('admin.employees_payroll_preview') }}">Preview</button>
+      <button class="button" type="submit">Generate</button>
+    </form>
+    <p class="note" style="margin: 0.35rem 0 0">
+      Untuk pembayaran cash, isi bank karyawan menjadi "Cash" di data karyawan.
+    </p>
+  </div>
+
+  {% if preview %}
+  <div class="card" style="margin-bottom: 0.75rem">
+    <h2>Preview Payroll</h2>
+    <p class="note" style="margin: 0 0 0.5rem;">
+      Preview untuk periode {{ preview.period_start|ddmmyyyy }} - {{ preview.period_end|ddmmyyyy }}. Data ini belum disimpan.
+    </p>
+
+    <div class="summary-grid">
+      <div class="summary-card">
+        <div class="label">Total gaji</div>
+        <div class="value">{{ preview.totals.total_salary|idr }}</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">Total potongan</div>
+        <div class="value">{{ preview.totals.total_deductions|idr }}</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">Total dibayar</div>
+        <div class="value">{{ preview.totals.total_paid|idr }}</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">Jumlah karyawan</div>
+        <div class="value">{{ preview.lines|length }}</div>
+      </div>
+    </div>
+
+    {% if preview.loan_issues %}
+    <div class="warning-box">
+      <h3>Hutang aktif tanpa potongan bulan ini</h3>
+      <p>
+        Karyawan di bawah masih punya sisa hutang, tapi potongan bulanannya 0 sehingga payroll ini tidak akan memotong hutang mereka.
+      </p>
+    </div>
+    <div class="table-wrap" style="margin-bottom: 0.75rem;">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Karyawan</th>
+            <th>Loan</th>
+            <th class="cell-right">Sisa hutang</th>
+            <th class="cell-right">Potongan / bulan</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in preview.loan_issues %}
+          <tr>
+            <td>{{ row.full_name }}</td>
+            <td>#{{ row.loan_id }} • {{ row.created_date|ddmmyyyy }}</td>
+            <td class="cell-right">{{ row.remaining_balance|idr }}</td>
+            <td class="cell-right">{{ row.monthly_deduction|idr }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Nama</th>
+            <th>Peran</th>
+            <th class="cell-right">Total gaji</th>
+            <th class="cell-right">Absent</th>
+            <th class="cell-right">Potongan hutang</th>
+            <th>Metode bayar</th>
+            <th>Bank</th>
+            <th>Rekening</th>
+            <th class="cell-right">Final</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in preview.lines %}
+          <tr>
+            <td><strong>{{ row.full_name }}</strong></td>
+            <td>{{ row.role or "-" }}</td>
+            <td class="cell-right">{{ row.gross_salary|idr }}</td>
+            <td class="cell-right">{{ row.absent_count|default(0) }}</td>
+            <td class="cell-right">{{ row.loan_deduction|idr }}</td>
+            <td>{{ row.wallet_name or "-" }}{% if row.wallet_kind %} ({{ row.wallet_kind }}){% endif %}</td>
+            <td>{{ row.bank_name or "-" }}</td>
+            <td>{{ row.bank_account_no or "-" }}</td>
+            <td class="cell-right">{{ row.final_amount|idr }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="label">Total gaji</div>
+      <div class="value">{{ totals.total_salary|idr }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Total potongan</div>
+      <div class="value">{{ totals.total_deductions|idr }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Total dibayar</div>
+      <div class="value">{{ totals.total_paid|idr }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Jumlah karyawan</div>
+      <div class="value">{{ lines|length }}</div>
+    </div>
+  </div>
+
+  <div class="layout-two-col">
+    <div class="left-col">
+      <div class="card" style="margin-bottom: 0.75rem">
+        <h2>Rincian Payroll</h2>
+        {% if lines %}
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Nama</th>
+                <th>Peran</th>
+                <th class="cell-right">Total gaji</th>
+                <th class="cell-right">Absent</th>
+                <th class="cell-right">Potongan</th>
+                <th>Metode bayar</th>
+                <th>Bank</th>
+                <th>Rekening</th>
+                <th class="cell-right">Final</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in lines %}
+              <tr>
+                <td><strong>{{ row.full_name }}</strong></td>
+                <td>{{ row.role or "-" }}</td>
+                <td class="cell-right">{{ row.gross_salary|idr }}</td>
+                <td class="cell-right">{{ row.absent_count|default(0) }}</td>
+                <td class="cell-right">{{ row.total_deduction|idr }}</td>
+                <td>{{ row.wallet_name or "-" }}{% if row.wallet_kind %} ({{ row.wallet_kind }}){% endif %}</td>
+                <td>{{ row.bank_name or "-" }}</td>
+                <td>{{ row.bank_account_no or "-" }}</td>
+                <td class="cell-right">{{ row.final_amount|idr }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p style="margin: 0; color: #6b7280;">Belum ada payroll untuk periode ini.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="right-col">
+      <div class="card" style="margin-bottom: 0.75rem">
+        <h2>Rekap Metode Pembayaran</h2>
+        {% if method_summary %}
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Metode</th>
+                <th class="cell-right">Orang</th>
+                <th class="cell-right">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in method_summary %}
+              <tr>
+                <td>{{ row.wallet_name or "-" }}{% if row.wallet_kind %} ({{ row.wallet_kind }}){% endif %}</td>
+                <td class="cell-right">{{ row.people_count }}</td>
+                <td class="cell-right">{{ row.total_paid|idr }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p style="margin: 0; color: #6b7280;">Belum ada data metode pembayaran.</p>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <h2>Rekap Bank</h2>
+        {% if bank_summary %}
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Bank</th>
+                <th class="cell-right">Orang</th>
+                <th class="cell-right">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in bank_summary %}
+              <tr>
+                <td>{{ row.bank_name }}</td>
+                <td class="cell-right">{{ row.people_count }}</td>
+                <td class="cell-right">{{ row.total_paid|idr }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p style="margin: 0; color: #6b7280;">Belum ada data bank.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top: 0.75rem">
+    <a class="button button-secondary" href="{{ url_for('admin.employees_dashboard') }}">Kembali</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %} {% block title %}Buat Dompet{% endblock %} {% block
+content %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/admin/wallet.css') }}"
+/>
+
+<div class="wallet-page">
+  <header class="wallet-header">
+    <div>
+      <h1>Buat Dompet Baru</h1>
+      <p class="subhead">Tambahkan dompet untuk dicatat di sistem.</p>
+    </div>
+    <a class="button dash-link" href="{{ url_for('admin.wallet_dashboard') }}"
+      >Kembali ke dompet</a
+    >
+  </header>
+
+  <section class="card">
+    <form method="post" action="{{ url_for('admin.wallet_create') }}">
+      <div class="form-group">
+        <label class="label" for="name">Nama dompet</label>
+        <input class="input" type="text" id="name" name="name" required />
+      </div>
+
+      <div class="form-group">
+        <label class="label" for="kind">Jenis</label>
+        <select class="input" id="kind" name="kind" required>
+          <option value="">Pilih jenis</option>
+          <option value="cash">Cash</option>
+          <option value="bank">Bank</option>
+          <option value="virtual">Virtual</option>
+          <option value="external">External</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="label" for="track_balance">Lacak saldo?</label>
+        <label class="checkbox">
+          <input
+            type="checkbox"
+            id="track_balance"
+            name="track_balance"
+            checked
+          />
+          Ya, hitung saldo dompet ini
+        </label>
+      </div>
+
+      <div class="form-group">
+        <label class="label" for="is_active">Status</label>
+        <select class="input" id="is_active" name="is_active">
+          <option value="true" selected>Aktif</option>
+          <option value="false">Nonaktif</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="label" for="note">Catatan (opsional)</label>
+        <input
+          class="input"
+          type="text"
+          id="note"
+          name="note"
+          placeholder="Mis. lokasi, bank, dll."
+        />
+      </div>
+
+      <button class="button" type="submit">Simpan dompet</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

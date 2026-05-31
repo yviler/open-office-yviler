@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Input Pengeluaran Kasir{% endblock %}
+{% block content %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/pasar-input.css') }}"
+/>
+
+<div class="container pasar-container">
+  <div class="page-hero">
+    <div>
+      <p class="note" style="margin: 0">{{ "Admin" if cashier_blueprint == "admin" else "Office" }} / Kasir</p>
+      <h1 style="margin: 0.1rem 0 0.3rem">Input Pengeluaran Kasir</h1>
+    </div>
+    <span class="pill">
+      <strong>Tanggal:</strong>
+      {{ purchase_date|ddmmyyyy if purchase_date else "" }}
+    </span>
+  </div>
+
+  <div class="summary-strip">
+    <div class="summary-card">
+      <h3>Kas penjualan tanggal ini</h3>
+      <div class="big" id="cash-balance" data-cash-balance="{{ cash_balance or 0 }}">
+        {{ cash_balance|idr }}
+      </div>
+      <div class="small">Sumber: POS Analytics</div>
+    </div>
+    <div class="summary-card">
+      <h3>Sudah tercatat</h3>
+      <div class="big">{{ existing_total|idr }}</div>
+      <div class="small">{{ existing_count }} baris hari ini</div>
+    </div>
+    <div class="summary-card">
+      <h3>Total input</h3>
+      <div class="big" id="total-amount">Rp0</div>
+      <div class="small">Jumlah pada sheet</div>
+    </div>
+    <div class="summary-card">
+      <h3>Perkiraan sisa</h3>
+      <div
+        class="big"
+        id="remaining-cash"
+        data-existing-total="{{ existing_total or 0 }}"
+      >
+        Rp0
+      </div>
+      <div class="small">Saldo - (tercatat + input)</div>
+    </div>
+  </div>
+
+  {% if carryover_amount and carryover_amount > 0 %}
+  <div class="card" style="margin-top: 0.75rem;">
+    <strong>Carryover</strong>
+    <p style="margin: 0.35rem 0 0; font-size: 0.9rem; color: #6b7280;">
+      Ada kekurangan cash kemarin sebesar <strong>{{ carryover_amount|idr }}</strong>.
+      Baris ini akan otomatis muncul pada sheet jika belum tercatat hari ini.
+    </p>
+  </div>
+  {% endif %}
+
+  <div class="grid-two" style="margin-top: 0.75rem">
+    <div class="panel panel-main">
+      <h2>Form Pengeluaran</h2>
+      <p class="muted">
+        Catat pengeluaran kasir harian. Setiap baris adalah satu item pengeluaran.
+      </p>
+
+      <form
+        class="card"
+        id="cashier-form"
+        method="post"
+        action="{{ url_for(cashier_blueprint ~ '.cashier_input') }}"
+      >
+        <div id="validation-errors" class="error-banner">
+          <strong>Lengkapi data di baris berikut:</strong>
+          <ul id="error-list"></ul>
+        </div>
+        <div
+          style="
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+          "
+        >
+          <label class="label" for="purchase_date">Tanggal</label>
+          <input
+            class="input"
+            id="purchase_date"
+            name="purchase_date"
+            type="date"
+            value="{{ purchase_date_iso or '' }}"
+            required
+          />
+        </div>
+
+        <div class="sheet">
+          <div class="sheet-head">
+            <div>#</div>
+            <div>Judul</div>
+            <div>Deskripsi</div>
+            <div>Jumlah</div>
+            <div></div>
+          </div>
+          <div class="sheet-body" id="sheet-body"></div>
+        </div>
+        <p class="hint">Gunakan judul singkat seperti "Bensin" atau "Uang parkir".</p>
+        <div class="actions-bar">
+          <div style="display: flex; gap: 0.4rem; flex-wrap: wrap">
+            <button class="button" type="button" id="add-row-btn">
+              Tambah baris
+            </button>
+            <button
+              class="button button-secondary"
+              type="button"
+              id="clear-all-btn"
+            >
+              Bersihkan
+            </button>
+          </div>
+          <div style="display: flex; gap: 0.5rem">
+            <button class="button" type="submit">Simpan</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="cashier-initial-rows">
+  {{ (rows|default([]))|tojson|safe }}
+</script>
+<script src="{{ url_for('static', filename='js/cashier-input.js') }}"></script>
+{% endblock %}

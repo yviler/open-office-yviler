@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Edit Kategori Tagihan{% endblock %}
+{% block content %}
+<style>
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 0.75rem;
+  }
+  .tagihan-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .tagihan-header p {
+    margin: 0;
+    color: #6b7280;
+  }
+</style>
+
+<div class="container">
+  <div class="tagihan-header" style="margin-bottom: 1rem">
+    <div>
+      <h1>Edit Kategori</h1>
+      <p>Perbarui data kategori tagihan.</p>
+    </div>
+    <a class="button button-secondary" href="{{ url_for(bills_blueprint ~ '.bills_categories') }}">Kembali</a>
+  </div>
+
+  <div class="card">
+    <form method="post">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="label" for="name">Nama kategori</label>
+          <input class="input" id="name" name="name" type="text" value="{{ category.name }}" required />
+        </div>
+        <div class="form-group">
+          <label class="label" for="note">Catatan (opsional)</label>
+          <input class="input" id="note" name="note" type="text" value="{{ category.note or '' }}" />
+        </div>
+        <div class="form-group" style="display:flex; align-items:center; gap:0.5rem;">
+          <input id="is_active" name="is_active" type="checkbox" {% if category.is_active %}checked{% endif %} />
+          <label class="label" for="is_active" style="margin:0;">Aktif</label>
+        </div>
+      </div>
+      <div style="text-align:right; margin-top:0.75rem;">
+        <button class="button" type="submit">Simpan perubahan</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

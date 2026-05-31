@@ -1,0 +1,416 @@
+{% extends "base.html" %}
+{% block title %}Cuti Karyawan Admin{% endblock %}
+{% block content %}
+<style>
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .summary-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    background: #ffffff;
+  }
+  .summary-card .label {
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+  .summary-card .value {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-top: 0.1rem;
+  }
+  .calendar-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  .calendar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid #e5e7eb;
+    background: #f9fafb;
+  }
+  .calendar-header h2 {
+    margin: 0;
+  }
+  .calendar-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+  .calendar-table th,
+  .calendar-table td {
+    border: 1px solid #e5e7eb;
+    vertical-align: top;
+    padding: 0.35rem 0.4rem;
+    height: 105px;
+  }
+  .calendar-table th {
+    background: #f3f4f6;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #6b7280;
+  }
+  .calendar-cell.outside {
+    background: #f8fafc;
+    color: #9ca3af;
+  }
+  .calendar-cell.day-approved {
+    background: #ecfdf3;
+  }
+  .calendar-cell.day-pending {
+    background: #fff7ed;
+  }
+  .calendar-cell.day-both {
+    background: #fef3c7;
+  }
+  .calendar-cell.day-holiday {
+    border-left: 3px solid #ef4444;
+  }
+  .date-row {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+  }
+  .badge {
+    display: inline-block;
+    padding: 0.15rem 0.45rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    margin-right: 0.2rem;
+  }
+  .badge-pending {
+    background: #fed7aa;
+    color: #9a3412;
+  }
+  .badge-approved {
+    background: #bbf7d0;
+    color: #166534;
+  }
+  .holiday-name {
+    font-size: 0.7rem;
+    color: #b91c1c;
+    margin-top: 0.2rem;
+  }
+  .name-list {
+    margin: 0.3rem 0 0;
+    padding-left: 1rem;
+    font-size: 0.7rem;
+    color: #92400e;
+  }
+  .name-list li {
+    margin: 0.1rem 0;
+  }
+  .table-wrap {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  .status-pill {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    background: #f3f4f6;
+    color: #374151;
+  }
+  .status-pending { background: #fef9c3; color: #854d0e; }
+  .status-approved { background: #dcfce7; color: #14532d; }
+  .status-denied { background: #fee2e2; color: #991b1b; }
+  .status-cancelled { background: #e5e7eb; color: #374151; }
+  .mini-input {
+    padding: 0.3rem 0.4rem;
+    border-radius: 4px;
+    border: 1px solid #d1d5db;
+    font-size: 0.8rem;
+  }
+  .action-form {
+    display: grid;
+    gap: 0.4rem;
+  }
+  .action-row {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .note-small {
+    font-size: 0.75rem;
+    color: #6b7280;
+  }
+  .type-list {
+    list-style: none;
+    padding: 0;
+    margin: 0.5rem 0 0;
+  }
+  .type-list li {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid #f3f4f6;
+    font-size: 0.9rem;
+  }
+</style>
+
+<div class="container">
+  <div style="margin-bottom: 0.75rem">
+    <p class="note" style="margin: 0">Admin / Karyawan</p>
+    <h1 style="margin: 0.1rem 0 0.3rem">Cuti Karyawan</h1>
+    <p class="subhead" style="margin: 0">
+      Review pengajuan cuti, ubah tanggal approval, dan cek kalender.
+    </p>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="label">Pending</div>
+      <div class="value">{{ summary.pending }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Disetujui</div>
+      <div class="value">{{ summary.approved }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Ditolak</div>
+      <div class="value">{{ summary.denied }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Dibatalkan</div>
+      <div class="value">{{ summary.cancelled }}</div>
+    </div>
+  </div>
+
+  <div class="layout-two-col">
+    <div class="left-col">
+      <div class="calendar-card" style="margin-bottom: 0.75rem">
+        <div class="calendar-header">
+          <a class="button button-secondary" href="{{ url_for('admin.employees_leaves', period=prev_period_value) }}">&lt;</a>
+          <h2>{{ period_start.strftime("%B %Y") }}</h2>
+          <a class="button button-secondary" href="{{ url_for('admin.employees_leaves', period=next_period_value) }}">&gt;</a>
+        </div>
+        <table class="calendar-table">
+          <thead>
+            <tr>
+              <th>Sen</th>
+              <th>Sel</th>
+              <th>Rab</th>
+              <th>Kam</th>
+              <th>Jum</th>
+              <th>Sab</th>
+              <th>Min</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for week in calendar_weeks %}
+            <tr>
+              {% for day in week %}
+              {% set cell_classes = [] %}
+              {% if not day.in_month %}{% set _ = cell_classes.append('outside') %}{% endif %}
+              {% if day.has_pending and day.has_approved %}
+                {% set _ = cell_classes.append('day-both') %}
+              {% elif day.has_approved %}
+                {% set _ = cell_classes.append('day-approved') %}
+              {% elif day.has_pending %}
+                {% set _ = cell_classes.append('day-pending') %}
+              {% endif %}
+              {% if day.is_holiday %}{% set _ = cell_classes.append('day-holiday') %}{% endif %}
+              <td class="calendar-cell {{ ' '.join(cell_classes) }}">
+                <div class="date-row">
+                  <span>{{ day.date.day }}</span>
+                  {% if day.is_holiday %}
+                  <span class="note-small">Libur</span>
+                  {% endif %}
+                </div>
+                {% if day.has_pending or day.has_approved %}
+                <div style="margin-top: 0.35rem">
+                  {% if day.has_pending %}
+                  <span class="badge badge-pending">{{ day.pending_count }} pending</span>
+                  {% endif %}
+                  {% if day.has_approved %}
+                  <span class="badge badge-approved">{{ day.approved_count }} approved</span>
+                  {% endif %}
+                </div>
+                {% endif %}
+                {% if day.pending_names %}
+                <ul class="name-list">
+                  {% for name in day.pending_names %}
+                  <li>{{ name }}</li>
+                  {% endfor %}
+                </ul>
+                {% endif %}
+                {% if day.holiday_names %}
+                <div class="holiday-name">
+                  {{ day.holiday_names|join(", ") }}
+                </div>
+                {% endif %}
+              </td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Daftar Pengajuan</h2>
+        {% if leaves %}
+        <div class="table-wrap">
+          <table class="table table-compact">
+            <thead>
+              <tr>
+                <th>Pengajuan</th>
+                <th>Detail</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for leave in leaves %}
+              <tr>
+                <td>
+                  <strong>{{ leave.full_name }}</strong>
+                  <div class="note-small">
+                    {{ leave.leave_type }} - {{ "Paid" if leave.is_paid else "Unpaid" }}
+                  </div>
+                  <div class="note-small">
+                    {{ leave.created_by_name or leave.created_by_username or "-" }}
+                  </div>
+                </td>
+                <td>
+                  <div>
+                    Request:
+                    {% if leave.requested_start_date == leave.requested_end_date %}
+                      {{ leave.requested_start_date|ddmmyyyy }}
+                    {% else %}
+                      {{ leave.requested_start_date|ddmmyyyy }} - {{ leave.requested_end_date|ddmmyyyy }}
+                    {% endif %}
+                    ({{ leave.requested_length }} hari)
+                  </div>
+                  {% if leave.requested_start_half or leave.requested_end_half %}
+                  <div class="note-small">Setengah hari</div>
+                  {% endif %}
+                  {% if leave.approved_start_date %}
+                  <div style="margin-top: 0.2rem">
+                    Approved:
+                    {% if leave.approved_start_date == leave.approved_end_date %}
+                      {{ leave.approved_start_date|ddmmyyyy }}
+                    {% else %}
+                      {{ leave.approved_start_date|ddmmyyyy }} - {{ leave.approved_end_date|ddmmyyyy }}
+                    {% endif %}
+                    ({{ leave.approved_length }} hari)
+                  </div>
+                  {% endif %}
+                  {% if leave.reason %}
+                  <div class="note-small">Alasan: {{ leave.reason }}</div>
+                  {% endif %}
+                  {% if leave.decision_note %}
+                  <div class="note-small">Catatan: {{ leave.decision_note }}</div>
+                  {% endif %}
+                </td>
+                <td>
+                  <span class="status-pill status-{{ leave.status }}">{{ leave.status }}</span>
+                </td>
+                <td>
+                  <form
+                    class="action-form"
+                    method="post"
+                    action="{{ url_for('admin.employees_leaves_decision', leave_id=leave.leave_id) }}"
+                  >
+                    <input type="hidden" name="period" value="{{ period_value }}" />
+                    <input type="hidden" name="requested_start_date" value="{{ leave.requested_start_date.isoformat() }}" />
+                    <input type="hidden" name="requested_end_date" value="{{ leave.requested_end_date.isoformat() }}" />
+                    <div class="action-row">
+                      <input
+                        class="mini-input"
+                        type="date"
+                        name="approved_start_date"
+                        value="{{ leave.approved_start_value }}"
+                      />
+                      <input
+                        class="mini-input"
+                        type="date"
+                        name="approved_end_date"
+                        value="{{ leave.approved_end_value }}"
+                      />
+                    </div>
+                    <div class="action-row note-small">
+                      <label>
+                        <input type="checkbox" name="approved_start_half" {% if leave.approved_start_half_value %}checked{% endif %} />
+                        1/2 awal
+                      </label>
+                      <label>
+                        <input type="checkbox" name="approved_end_half" {% if leave.approved_end_half_value %}checked{% endif %} />
+                        1/2 akhir
+                      </label>
+                    </div>
+                    <input
+                      class="mini-input"
+                      type="text"
+                      name="decision_note"
+                      placeholder="Catatan admin"
+                      value="{{ leave.decision_note or '' }}"
+                    />
+                    <div class="action-row">
+                      <button class="button" type="submit" name="action" value="approve">
+                        {{ "Update" if leave.status == "approved" else "Setujui" }}
+                      </button>
+                      <button class="button button-secondary" type="submit" name="action" value="deny">Tolak</button>
+                      <button class="button button-secondary" type="submit" name="action" value="cancel">Batalkan</button>
+                    </div>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p style="margin: 0; color: #6b7280;">Belum ada pengajuan cuti.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="right-col">
+      <div class="card" style="margin-bottom: 0.75rem">
+        <h2>Jenis Cuti</h2>
+        <form method="post" action="{{ url_for('admin.employees_leaves_types_add') }}">
+          <div class="action-row">
+            <input class="mini-input" type="text" name="name" placeholder="Tambah jenis cuti" />
+            <button class="button" type="submit">Tambah</button>
+          </div>
+        </form>
+        {% if leave_types %}
+        <ul class="type-list">
+          {% for leave_type in leave_types %}
+          <li>
+            <span>{{ leave_type.name }}</span>
+            <span class="note-small">{{ "aktif" if leave_type.is_active else "nonaktif" }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="note-small">Belum ada jenis cuti.</p>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <h2>Legenda</h2>
+        <div class="note-small">
+          <div><span class="badge badge-pending">Pending</span> Pengajuan belum diproses.</div>
+          <div style="margin-top: 0.35rem"><span class="badge badge-approved">Approved</span> Cuti disetujui.</div>
+          <div style="margin-top: 0.35rem"><span class="note-small">Libur</span> Diambil dari API Nager.Date.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

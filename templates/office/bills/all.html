@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}Semua Tagihan Office{% endblock %}
+{% block content %}
+<style>
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .tagihan-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .tagihan-header p {
+    margin: 0;
+    color: #6b7280;
+  }
+  .summary-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    background: #ffffff;
+  }
+  .summary-card .label {
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+  .summary-card .value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin-top: 0.1rem;
+  }
+  .filters-card {
+    display: flex;
+    gap: 0.65rem;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    padding: 0.75rem 1rem;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    margin-bottom: 1rem;
+  }
+  .filters-card label {
+    display: block;
+    font-size: 0.8rem;
+    color: #475569;
+    margin-bottom: 0.2rem;
+  }
+  .filters-card input,
+  .filters-card select {
+    padding: 0.4rem 0.55rem;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    min-width: 160px;
+  }
+  .table-wrap {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  .cell-right {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .status-pill {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    background: #f3f4f6;
+    color: #374151;
+  }
+  .status-paid { background: #dcfce7; color: #14532d; }
+  .status-partial { background: #fef9c3; color: #854d0e; }
+  .status-unpaid { background: #fee2e2; color: #7f1d1d; }
+  .status-cancelled { background: #e5e7eb; color: #374151; }
+</style>
+
+<div class="container">
+  <div class="tagihan-header">
+    <div>
+      <h1>Semua Tagihan Office</h1>
+      <p>Ringkasan seluruh tagihan non-vendor.</p>
+    </div>
+    <a class="button button-secondary" href="{{ url_for('office.bills_index') }}">Kembali</a>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="label">Total tagihan</div>
+      <div class="value">Rp {{ total_amount|idr }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Total terbayar</div>
+      <div class="value">Rp {{ total_paid|idr }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Total sisa</div>
+      <div class="value">Rp {{ total_remaining|idr }}</div>
+    </div>
+  </div>
+
+  <form class="filters-card" method="get">
+    <div>
+      <label for="start">Mulai</label>
+      <input type="date" id="start" name="start" value="{{ start_date }}" />
+    </div>
+    <div>
+      <label for="end">Sampai</label>
+      <input type="date" id="end" name="end" value="{{ end_date }}" />
+    </div>
+    <div>
+      <label for="status">Status</label>
+      <select id="status" name="status">
+        <option value="" {% if not status %}selected{% endif %}>Semua</option>
+        <option value="unpaid" {% if status == "unpaid" %}selected{% endif %}>Unpaid</option>
+        <option value="partial" {% if status == "partial" %}selected{% endif %}>Partial</option>
+        <option value="paid" {% if status == "paid" %}selected{% endif %}>Paid</option>
+        <option value="cancelled" {% if status == "cancelled" %}selected{% endif %}>Cancelled</option>
+      </select>
+    </div>
+    <div>
+      <label for="category_id">Kategori</label>
+      <select id="category_id" name="category_id">
+        <option value="" {% if not category_id %}selected{% endif %}>Semua</option>
+        {% for category in categories %}
+        <option value="{{ category.category_id }}" {% if category_id|int == category.category_id %}selected{% endif %}>
+          {{ category.name }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <button class="button" type="submit">Terapkan</button>
+    </div>
+  </form>
+
+  <div class="table-wrap">
+    {% if rows %}
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Tanggal</th>
+          <th>Kategori</th>
+          <th>Tagihan</th>
+          <th>Status</th>
+          <th class="cell-right">Total</th>
+          <th class="cell-right">Terbayar</th>
+          <th class="cell-right">Sisa</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        {% set bill = row.bill %}
+        <tr>
+          <td>{{ bill.bill_date|ddmmyyyy }}</td>
+          <td>{{ bill.category.name if bill.category else "-" }}</td>
+          <td>{{ bill.description or ("Bill #" ~ bill.bill_id) }}</td>
+          <td><span class="status-pill status-{{ bill.status }}">{{ bill.status }}</span></td>
+          <td class="cell-right">Rp {{ bill.amount|idr }}</td>
+          <td class="cell-right">Rp {{ row.paid_total|idr }}</td>
+          <td class="cell-right">Rp {{ row.remaining|idr }}</td>
+          <td style="text-align:right;">
+            <a class="link-small" href="{{ url_for('office.bills_detail', bill_id=bill.bill_id) }}">Detail</a>
+            <span style="color:#cbd5e1;">·</span>
+            <a class="link-small" href="{{ url_for('office.bills_edit', bill_id=bill.bill_id) }}">Edit</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="card">
+      <h2>Tidak ada tagihan</h2>
+      <p style="color:#6b7280;">Coba ubah filter pencarian.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

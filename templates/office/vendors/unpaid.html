@@ -1,0 +1,346 @@
+{% extends "base.html" %}
+{% block title %}Tagihan Vendor Belum Lunas{% endblock %}
+{% block content %}
+<style>
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .summary-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    background: #ffffff;
+  }
+  .summary-card .label {
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+  .summary-card .value {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-top: 0.1rem;
+  }
+  .vendor-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.5rem;
+  }
+  .table-wrap {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  .bulk-pay {
+    margin-top: 0.75rem;
+    padding: 0.75rem;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+  }
+  .bulk-pay .form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.5rem;
+    align-items: end;
+  }
+  .cell-right {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .vendor-items.is-hidden {
+    display: none;
+  }
+</style>
+
+<div class="container">
+  <div class="print-only print-header">
+    <p class="title">Tagihan Vendor Belum Lunas</p>
+    <div class="meta">
+      <span>Total belum lunas: {{ unpaid_total|idr }}</span>
+      <span>Vendor: {{ unpaid_vendors|length }}</span>
+    </div>
+  </div>
+
+  {% if not unpaid_vendors %}
+  <div class="print-only" style="font-size:0.9rem; color:#475569;">
+    Belum ada tagihan vendor yang belum lunas.
+  </div>
+  {% endif %}
+
+  {% if unpaid_vendors %}
+  <div class="print-only print-compact">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Vendor</th>
+          <th>Contact</th>
+          <th>Telepon</th>
+          <th class="cell-right">Total unpaid</th>
+          <th class="cell-right">Kredit vendor</th>
+          <th class="cell-right">Sisa bill jika pakai kredit</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for vendor in unpaid_vendors %}
+        <tr>
+          <td>{{ vendor['name'] }}</td>
+          <td>{{ vendor['contact_person'] or "-" }}</td>
+          <td>{{ vendor['phone'] or "-" }}</td>
+          <td class="cell-right">{{ vendor['total']|idr }}</td>
+          <td class="cell-right">{{ vendor['credit_total']|idr }}</td>
+          <td class="cell-right">{{ vendor['payable_after_credit']|idr }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+    {% for vendor in unpaid_vendors %}
+    <div class="print-only print-page-break">
+      <div class="print-header">
+        <p class="title">{{ vendor['name'] }}</p>
+        <div class="meta">
+          <span>ID {{ vendor['vendor_id'] }}</span>
+          <span>Total unpaid: {{ vendor['total']|idr }}</span>
+          <span>Kredit vendor: {{ vendor['credit_total']|idr }}</span>
+          <span>Sisa bill jika pakai kredit: {{ vendor['payable_after_credit']|idr }}</span>
+        </div>
+      </div>
+      <div class="print-compact">
+        {% if vendor['credit_after_open_bills'] > 0 %}
+        <p style="margin: 0 0 0.5rem; color: #166534;">
+          Sisa kredit setelah semua bill terbuka ditutup: {{ vendor['credit_after_open_bills']|idr }}
+        </p>
+        {% endif %}
+        {% if vendor['items'] %}
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Item</th>
+              <th class="cell-right">Qty</th>
+              <th>Unit</th>
+              <th class="cell-right">Harga</th>
+              <th class="cell-right">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in vendor['items'] %}
+            <tr>
+              <td>{{ item['date']|ddmmyyyy }}</td>
+              <td>{{ item['item_name'] }}</td>
+              <td class="cell-right">{{ item['qty'] }}</td>
+              <td>{{ item['unit'] or "-" }}</td>
+              <td class="cell-right">{{ item['price']|idr }}</td>
+              <td class="cell-right">{{ item['total']|idr }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <p style="margin: 0; font-size: 0.9rem; color: #475569;">Detail item belum tersedia.</p>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="no-print">
+    <div style="margin-bottom: 0.75rem">
+      <p class="note" style="margin: 0">Office / Vendor</p>
+      <h1 style="margin: 0.1rem 0 0.3rem">Tagihan Vendor Belum Lunas</h1>
+      <p class="subhead" style="margin: 0">
+        Lihat total unpaid dan rincian order yang belum dibayar.
+      </p>
+      <div style="margin-top:0.5rem;">
+        <button class="button button-secondary" type="button" onclick="window.print()">
+          Cetak
+        </button>
+      </div>
+    </div>
+
+    <div class="summary-grid">
+      <div class="summary-card">
+        <div class="label">Total belum lunas</div>
+        <div class="value">{{ unpaid_total|idr }}</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">Vendor belum lunas</div>
+        <div class="value">{{ unpaid_vendors|length }}</div>
+      </div>
+    </div>
+
+    {% if unpaid_vendors %}
+      {% for vendor in unpaid_vendors %}
+      <div class="card" style="margin-bottom: 0.75rem">
+        <div class="vendor-head">
+          <div>
+            <h2 style="margin: 0">{{ vendor['name'] }}</h2>
+            <p class="note" style="margin: 0">ID {{ vendor['vendor_id'] }}</p>
+          </div>
+          <div style="min-width: 260px">
+            <div class="summary-row">
+              <span>Total unpaid</span>
+              <span>{{ vendor['total']|idr }}</span>
+            </div>
+            <div class="summary-row">
+              <span>Kredit vendor</span>
+              <span>{{ vendor['credit_total']|idr }}</span>
+            </div>
+            <div class="summary-row">
+              <span>Bayar minimum jika pakai kredit</span>
+              <span>{{ vendor['payable_after_credit']|idr }}</span>
+            </div>
+            {% if vendor['credit_after_open_bills'] > 0 %}
+            <div class="summary-row">
+              <span>Sisa kredit setelah bill terbuka</span>
+              <span>{{ vendor['credit_after_open_bills']|idr }}</span>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div style="margin-bottom:0.4rem;">
+          <button
+            class="button button-secondary"
+            type="button"
+            data-toggle-vendor-items
+            data-target="vendor-items-{{ vendor['vendor_id'] }}"
+          >
+            Tampilkan item
+          </button>
+        </div>
+
+        <div class="table-wrap vendor-items is-hidden" id="vendor-items-{{ vendor['vendor_id'] }}">
+          {% if vendor['items'] %}
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Item</th>
+                <th class="cell-right">Qty</th>
+                <th>Unit</th>
+                <th class="cell-right">Harga</th>
+                <th class="cell-right">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in vendor['items'] %}
+              <tr>
+                <td>{{ item['date']|ddmmyyyy }}</td>
+                <td>{{ item['item_name'] }}</td>
+                <td class="cell-right">{{ item['qty'] }}</td>
+                <td>{{ item['unit'] or "-" }}</td>
+                <td class="cell-right">{{ item['price']|idr }}</td>
+                <td class="cell-right">{{ item['total']|idr }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% else %}
+          <div class="card">
+            <p style="margin: 0; color: #6b7280">
+              Detail item belum tersedia.
+            </p>
+          </div>
+          {% endif %}
+        </div>
+
+      <div class="bulk-pay">
+        <form method="post" action="{{ url_for('office.vendors_pay_bulk', vendor_id=vendor['vendor_id']) }}" onsubmit="return confirm('Proses pembayaran vendor ini? Bill tertua akan diprioritaskan lebih dulu.');">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="label" for="wallet_id-{{ vendor['vendor_id'] }}">Dompet pembayaran</label>
+              <select class="input" id="wallet_id-{{ vendor['vendor_id'] }}" name="wallet_id">
+                <option value="">Pilih dompet</option>
+                {% for wallet in wallets %}
+                <option value="{{ wallet.wallet_id }}">{{ wallet.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="label" for="payment_date-{{ vendor['vendor_id'] }}">Tanggal bayar</label>
+              <input class="input" id="payment_date-{{ vendor['vendor_id'] }}" name="payment_date" type="date" value="{{ today }}" required />
+            </div>
+            <div class="form-group">
+              <label class="label" for="payment_amount-{{ vendor['vendor_id'] }}">Jumlah bayar</label>
+              <input class="input" id="payment_amount-{{ vendor['vendor_id'] }}" name="payment_amount" type="text" inputmode="decimal" data-money="true" value="{{ vendor['total'] }}" required />
+            </div>
+            <div class="form-group">
+              <button class="button" type="submit">Proses pembayaran</button>
+            </div>
+          </div>
+          <p style="margin:0.35rem 0 0; color:#475569; font-size:0.85rem;">
+            Jumlah boleh kurang dari total unpaid. Sistem akan melunasi bill tertua lebih dulu, lalu membuat bill berikutnya partial jika dana belum cukup.
+          </p>
+          {% if vendor['credit_total'] > 0 %}
+          <div style="margin-top:0.35rem;">
+            <label class="label" style="display:flex; align-items:center; gap:0.4rem;">
+              <input type="checkbox" name="use_vendor_credit" checked />
+              Pakai kredit vendor lebih dulu
+            </label>
+          </div>
+          <p style="margin:0.35rem 0 0; color:#475569; font-size:0.85rem;">
+            Jika dipakai, kredit akan menutup bill tertua lebih dulu. Kelebihan bayar baru akan menjadi kredit vendor.
+          </p>
+          {% endif %}
+        </form>
+        {% if not wallets %}
+        <p style="margin: 0.5rem 0 0; color: #6b7280;">Tidak ada dompet aktif.</p>
+        {% endif %}
+      </div>
+
+      <div style="margin-top: 0.6rem; display: flex; gap: 0.4rem; flex-wrap: wrap;">
+        <a class="button button-secondary" href="{{ url_for('office.vendor_detail', vendor_id=vendor['vendor_id']) }}">
+          Detail vendor
+        </a>
+        <a class="button" href="{{ url_for('office.vendors_orders') }}">Input order baru</a>
+      </div>
+    </div>
+      {% endfor %}
+    {% else %}
+    <div class="card">
+      <p style="margin: 0">
+        Belum ada tagihan vendor yang belum lunas.
+      </p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const toggles = document.querySelectorAll("[data-toggle-vendor-items]");
+    if (!toggles.length) return;
+
+    toggles.forEach((button) => {
+      button.addEventListener("click", () => {
+        const targetId = button.getAttribute("data-target");
+        if (!targetId) return;
+        const target = document.getElementById(targetId);
+        if (!target) return;
+
+        target.classList.toggle("is-hidden");
+        button.textContent = target.classList.contains("is-hidden")
+          ? "Tampilkan item"
+          : "Sembunyikan item";
+      });
+    });
+  })();
+
+  {% if autoprint %}
+  window.addEventListener("load", () => {
+    window.setTimeout(() => window.print(), 150);
+  });
+  {% endif %}
+</script>
+{% endblock %}

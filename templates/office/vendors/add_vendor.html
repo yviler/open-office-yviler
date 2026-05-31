@@ -1,0 +1,124 @@
+{% extends "base.html" %} {% block title %}Tambah Vendor{% endblock %} {% block
+content %}
+<style>
+  .vendor-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.6rem;
+  }
+  .vendor-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+  @media (max-width: 640px) {
+    .vendor-form-actions {
+      justify-content: flex-start;
+      flex-wrap: wrap;
+    }
+  }
+</style>
+
+<div class="container">
+  <div style="margin-bottom: 0.75rem">
+    <p class="note" style="margin: 0">Office / Vendor</p>
+    <h1 style="margin: 0.1rem 0 0.3rem">Tambah Vendor</h1>
+    <p class="subhead" style="margin: 0">
+      Isi data dasar vendor. Simpanan akan aktif setelah backend siap.
+    </p>
+  </div>
+
+  <div class="card">
+    <form method="post" action="{{ url_for('office.vendors_new')}}">
+      <div class="form-group">
+        <label class="label" for="vendor_name">Nama vendor*</label>
+        <input
+          class="input"
+          type="text"
+          name="vendor_name"
+          id="vendor_name"
+          placeholder="Mis. CV Agro Sentosa"
+          required
+        />
+      </div>
+
+      <div class="vendor-form-grid">
+        <div class="form-group">
+          <label class="label" for="vendor_contact">Contact person*</label>
+          <input
+            class="input"
+            type="text"
+            name="vendor_contact"
+            id="vendor_contact"
+            placeholder="Nama PIC"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label class="label" for="vendor_phone">Telepon*</label>
+          <input
+            class="input"
+            type="number"
+            name="vendor_phone"
+            id="vendor_phone"
+            placeholder="08xx-xxxx-xxxx"
+            required
+          />
+        </div>
+      </div>
+
+      <div class="vendor-form-grid">
+        <div class="form-group">
+          <label class="label" for="vendor_status">Status*</label>
+          <select class="input" id="vendor_status" name="vendor_status">
+            <option value="active">Aktif</option>
+            <option value="inactive">Nonaktif</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="label" for="vendor_category">Kategori utama</label>
+          <input
+            class="input"
+            type="text"
+            name="vendor_category"
+            id="vendor_category"
+            placeholder="Mis. Sayur, Packaging, Jasa"
+          />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="label" for="vendor_address">Alamat</label>
+        <textarea
+          class="input"
+          name="vendor_address"
+          id="vendor_address"
+          rows="3"
+          placeholder="Alamat lengkap vendor"
+        ></textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="label" for="vendor_note">Catatan</label>
+        <textarea
+          class="input"
+          name="vendor_note"
+          id="vendor_note"
+          rows="3"
+          placeholder="Catatan tambahan"
+        ></textarea>
+      </div>
+
+      <div class="vendor-form-actions">
+        <a
+          class="button button-secondary"
+          href="{{ url_for('office.vendors_dashboard') }}"
+          >Kembali</a
+        >
+        <button class="button" type="submit">Simpan vendor</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

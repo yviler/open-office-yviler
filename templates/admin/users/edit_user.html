@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+{% block title %}Edit User{% endblock %}
+{% block content %}
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+
+  .user-form-page {
+    --ink: #0f172a;
+    --muted: #5b6774;
+    --moss: #1f7a5d;
+    --rose: #f36a5a;
+    --card: #ffffff;
+    --line: rgba(15, 23, 42, 0.12);
+    --shadow: 0 16px 32px rgba(15, 23, 42, 0.1);
+    --font-sans: "Space Grotesk", sans-serif;
+    --font-display: "Fraunces", serif;
+    position: relative;
+    padding: 1.4rem;
+    border-radius: 28px;
+    background: radial-gradient(circle at top left, #f0f7ff, #f4f0f8 55%, #f3f1ea);
+    overflow: hidden;
+    font-family: var(--font-sans);
+  }
+
+  .user-form-page::after {
+    content: "";
+    position: absolute;
+    inset: auto -140px -120px auto;
+    width: 260px;
+    height: 260px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #c8f1e2 0%, transparent 70%);
+    opacity: 0.6;
+  }
+
+  .user-form-page > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .user-form-hero {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.2rem;
+  }
+
+  .eyebrow {
+    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .user-form-hero h1 {
+    margin: 0.2rem 0 0.4rem 0;
+    font-family: var(--font-display);
+    font-size: 2rem;
+    color: var(--ink);
+  }
+
+  .user-form-hero p {
+    margin: 0;
+    color: var(--muted);
+    max-width: 540px;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .hero-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    text-decoration: none;
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  .form-card {
+    background: var(--card);
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    padding: 1rem 1.2rem;
+  }
+
+  .form-card h2 {
+    margin: 0 0 0.6rem 0;
+    font-size: 1.2rem;
+    font-family: var(--font-display);
+    color: var(--ink);
+  }
+
+  .meta-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.8rem;
+  }
+
+  .meta-tag {
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: #ffffff;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .meta-tag.active {
+    color: var(--moss);
+    border-color: rgba(31, 122, 93, 0.3);
+    background: rgba(31, 122, 93, 0.08);
+  }
+
+  .meta-tag.inactive {
+    color: #b2362c;
+    border-color: rgba(243, 106, 90, 0.35);
+    background: rgba(243, 106, 90, 0.12);
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.7rem;
+  }
+
+  .form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .button {
+    border-radius: 999px;
+  }
+
+  .helper {
+    margin-top: 0.2rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+</style>
+
+{% set user_record = user.first() if user and user.first is defined else user %}
+
+<div class="user-form-page">
+  <div class="user-form-hero">
+    <div>
+      <div class="eyebrow">Admin / Users</div>
+      <h1>Edit User</h1>
+      <p>Perbarui data, peran, atau status aktif pengguna.</p>
+    </div>
+    <div class="hero-actions">
+      <a class="hero-link" href="{{ url_for('admin.user_dashboards') }}">
+        Kembali ke daftar
+      </a>
+    </div>
+  </div>
+
+  <div class="form-card">
+    {% if user_record %}
+    <h2>Detail user</h2>
+    <div class="meta-tags">
+      <span class="meta-tag">ID: {{ user_record.user_id }}</span>
+      <span
+        class="meta-tag {% if user_record.is_active %}active{% else %}inactive{% endif %}"
+      >
+        {{ "Aktif" if user_record.is_active else "Nonaktif" }}
+      </span>
+      <span class="meta-tag">Role: {{ user_record.role }}</span>
+    </div>
+    <form method="post" action="{{ url_for('admin.edit_user', user_id=user_record.user_id) }}">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="label" for="username">Username</label>
+          <input
+            class="input"
+            type="text"
+            id="username"
+            name="username"
+            value="{{ user_record.username }}"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label class="label" for="name">Nama lengkap</label>
+          <input
+            class="input"
+            type="text"
+            id="name"
+            name="name"
+            value="{{ user_record.full_name or '' }}"
+            required
+          />
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="label" for="role">Role</label>
+          <select class="input" id="role" name="role">
+            <option value="staff" {% if user_record.role == 'staff' %}selected{% endif %}>Staff</option>
+            <option value="admin" {% if user_record.role == 'admin' %}selected{% endif %}>Admin</option>
+            <option value="cashier" {% if user_record.role == 'cashier' %}selected{% endif %}>Cashier</option>
+            <option value="user" {% if user_record.role == 'user' %}selected{% endif %}>User</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="label" for="is_active">Status</label>
+          <select class="input" id="is_active" name="is_active">
+            <option value="true" {% if user_record.is_active %}selected{% endif %}>Aktif</option>
+            <option value="false" {% if not user_record.is_active %}selected{% endif %}>Nonaktif</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="label" for="pass">Password baru</label>
+          <input class="input" type="password" id="pass" name="pass" />
+          <div class="helper">Kosongkan jika tidak ingin mengganti.</div>
+        </div>
+        <div class="form-group">
+          <label class="label" for="pass2">Konfirmasi password baru</label>
+          <input class="input" type="password" id="pass2" name="pass2" />
+        </div>
+      </div>
+      <div class="form-actions">
+        <a class="button button-secondary" href="{{ url_for('admin.user_dashboards') }}">
+          Batal
+        </a>
+        <button class="button" type="submit">Simpan perubahan</button>
+      </div>
+    </form>
+    {% else %}
+    <p style="margin: 0 0 0.75rem">User tidak ditemukan.</p>
+    <a class="button" href="{{ url_for('admin.user_dashboards') }}">Kembali</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

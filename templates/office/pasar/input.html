@@ -1,0 +1,192 @@
+{% extends "base.html" %} {% block title %}Input Belanja Pasar{% endblock %} {%
+block content %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/pasar-input.css') }}"
+/>
+
+<div class="container pasar-container">
+  <div class="page-hero">
+    <div>
+      <p class="note" style="margin: 0">Office / Pasar</p>
+      <h1 style="margin: 0.1rem 0 0.3rem">Input Belanja Pasar</h1>
+    </div>
+    <span class="pill">
+      <strong>Tanggal:</strong>
+      {{ purchase_date|ddmmyyyy if purchase_date else "" }}
+    </span>
+  </div>
+
+  <div class="summary-strip">
+    <div class="summary-card">
+      <h3>Total belanja</h3>
+      <div class="big" id="total-amount">Rp0</div>
+      <div class="small">Jumlah sementara</div>
+    </div>
+    <div class="summary-card">
+      <h3>Total item</h3>
+      <div class="big"><span id="total-items">0</span> item</div>
+      <div class="small">Baris dengan qty/harga terisi</div>
+    </div>
+  </div>
+
+  <div class="grid-two" style="margin-top: 0.75rem">
+    <div class="panel panel-main">
+      <h2>Form Belanja</h2>
+      <p class="muted">
+        Gunakan catatan yang sama untuk mengelompokkan item (mis. “sayur”,
+        “bumbu”).
+      </p>
+
+      <form
+        class="card"
+        id="pasar-form"
+        method="post"
+        action="{{ url_for('office.pasar_input') }}"
+      >
+        <div id="validation-errors" class="error-banner">
+          <strong>Lengkapi data di baris berikut:</strong>
+          <ul id="error-list"></ul>
+        </div>
+        <div
+          style="
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+          "
+        >
+          <label class="label" for="purchase_date">Tanggal belanja</label>
+          <input
+            class="input"
+            id="purchase_date"
+            name="purchase_date"
+            type="date"
+            value="{{ purchase_date_iso or '' }}"
+            required
+          />
+        </div>
+        <div
+          style="
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+          "
+        >
+          <label class="label" for="global_note">Catatan belanja</label>
+          <input
+            class="input"
+            id="global_note"
+            name="global_note"
+            placeholder="Mis. Belanja pagi, belanja koperasi"
+            value="{{ global_note or '' }}"
+            autocomplete="off"
+          />
+        </div>
+        <div
+          style="
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+          "
+        >
+          <label class="label" for="wallet_id">Bayar dari dompet</label>
+          <select class="input" id="wallet_id" name="wallet_id" required>
+            {% for wallet in wallets %}
+            <option
+              value="{{ wallet.wallet_id }}"
+              {% if wallet.wallet_id == selected_wallet_id %}selected{% endif %}
+            >
+              {{ wallet.name }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="sheet">
+          <div class="sheet-head">
+            <div>#</div>
+            <div>Nama barang</div>
+            <div>Satuan</div>
+            <div>Qty</div>
+            <div>Harga</div>
+            <div>Catatan/Grup</div>
+            <div></div>
+          </div>
+          <div class="sheet-body" id="sheet-body"></div>
+        </div>
+        <p class="hint">
+          Ketik 2+ huruf untuk memunculkan saran nama barang. Satuan akan terisi
+          otomatis jika ada di master item.
+        </p>
+        <div class="actions-bar">
+          <div style="display: flex; gap: 0.4rem; flex-wrap: wrap">
+            <button class="button" type="button" id="add-row-btn">
+              Tambah baris
+            </button>
+            <button
+              class="button button-secondary"
+              type="button"
+              id="clear-all-btn"
+            >
+              Bersihkan
+            </button>
+          </div>
+          <div style="display: flex; gap: 0.5rem">
+            <button class="button" type="submit" style="order: 1">Simpan</button>
+            <button
+              class="button button-secondary"
+              id="save-draft-btn"
+              type="submit"
+              formaction="{{ url_for('office.pasar_save_draft') }}"
+              formmethod="post"
+              style="order: 0"
+            >
+              Simpan draft (WIP)
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="panel api-price-panel" id="api-price-panel">
+      <div class="api-price-header">
+        <div>
+          <p class="muted" style="margin: 0">Harga rata-rata (API)</p>
+          <h3 class="api-price-item" id="api-price-item">
+            Pilih baris untuk melihat harga
+          </h3>
+        </div>
+        <span class="api-price-status" id="api-price-status" data-state="empty">
+          Menunggu
+        </span>
+      </div>
+      <div class="api-price-value" id="api-price-value">-</div>
+      <p class="api-price-note" id="api-price-note">
+        Pilih salah satu baris lalu isi nama barang.
+      </p>
+      <div class="api-price-meta">
+        <span class="api-price-row" id="api-price-row"
+          >Tidak ada baris dipilih</span
+        >
+        <span class="muted">Harga rata-rata historis</span>
+      </div>
+      <div class="api-history">
+        <h4>Harga 10 terakhir (#1 paling baru)</h4>
+        <div class="api-history-list" id="api-price-history"></div>
+        <p class="api-history-empty" id="api-history-empty">
+          Belum ada data harga untuk item ini.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<datalist id="item-suggestions"></datalist>
+
+<script type="application/json" id="pasar-initial-rows">
+  {{ (rows|default([]))|tojson|safe }}
+</script>
+<script src="{{ url_for('static', filename='js/pasar-input.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Pinjaman Karyawan Admin{% endblock %}
+{% block content %}
+<style>
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .summary-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    background: #ffffff;
+  }
+  .summary-card .label {
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+  .summary-card .value {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-top: 0.1rem;
+  }
+  .table-wrap {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  .cell-right {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .inline-form {
+    display: flex;
+    gap: 0.35rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .status-pill {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    background: #f3f4f6;
+    color: #374151;
+  }
+  .status-pending { background: #fef9c3; color: #854d0e; }
+  .status-active { background: #dcfce7; color: #14532d; }
+  .status-closed { background: #e5e7eb; color: #374151; }
+</style>
+
+<div class="container">
+  <div style="margin-bottom: 0.75rem">
+    <p class="note" style="margin: 0">Admin / Karyawan</p>
+    <h1 style="margin: 0.1rem 0 0.3rem">Pinjaman Karyawan</h1>
+    <p class="subhead" style="margin: 0">
+      Approve pinjaman dan atur potongan bulanan.
+    </p>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="label">Total hutang aktif</div>
+      <div class="value">{{ summary.active_debt|idr }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Pinjaman aktif</div>
+      <div class="value">{{ summary.active_count }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Pengajuan pending</div>
+      <div class="value">{{ summary.pending_count }}</div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    {% if loans %}
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Tanggal</th>
+          <th>Karyawan</th>
+          <th>Jumlah</th>
+          <th>Sisa</th>
+          <th>Status</th>
+          <th>Potongan / bulan</th>
+          <th>Alasan</th>
+          <th>Catatan</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for loan in loans %}
+        <tr>
+          <td>{{ loan.created_date|ddmmyyyy }}</td>
+          <td>{{ loan.full_name }}</td>
+          <td class="cell-right">{{ loan.principal|idr }}</td>
+          <td class="cell-right">{{ loan.remaining_balance|idr }}</td>
+          <td>
+            <span class="status-pill status-{{ loan.status }}">
+              {{ loan.status }}
+            </span>
+          </td>
+          <td class="cell-right">
+            <form
+              class="inline-form"
+              method="post"
+              action="{{ url_for('admin.employees_loans_monthly', loan_id=loan.loan_id) }}"
+            >
+              <input
+                class="input"
+                type="text"
+                inputmode="decimal"
+                data-money="true"
+                name="monthly_deduction"
+                value="{{ loan.monthly_deduction or '' }}"
+                style="max-width: 140px"
+              />
+              <button class="button button-secondary" type="submit">
+                Simpan
+              </button>
+            </form>
+          </td>
+          <td>{{ loan.reason or "-" }}</td>
+          <td>{{ loan.note or "-" }}</td>
+          <td style="text-align: right">
+            {% if loan.status == "pending" %}
+            <form method="post" action="{{ url_for('admin.employees_loans_approve', loan_id=loan.loan_id) }}">
+              <button class="button" type="submit">Setujui</button>
+            </form>
+            {% else %}
+            <span class="note">-</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="card">
+      <h2>Belum ada pinjaman</h2>
+      <p style="color:#6b7280;">Belum ada pengajuan pinjaman.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <div style="margin-top: 0.75rem">
+    <a class="button button-secondary" href="{{ url_for('admin.employees_dashboard') }}">
+      Kembali ke karyawan
+    </a>
+  </div>
+</div>
+{% endblock %}

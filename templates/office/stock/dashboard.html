@@ -1,0 +1,655 @@
+{% extends "base.html" %}
+{% block title %}Stock{% endblock %}
+{% block content %}
+<style>
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .summary-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    background: #ffffff;
+  }
+  .summary-card .label {
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+  .summary-card .value {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-top: 0.1rem;
+  }
+  .table-wrap {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  .cell-right {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .filters-card {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    margin-bottom: 0.75rem;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.6rem;
+  }
+  .note-small {
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+  .table-tools {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+  }
+  .inline-form {
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .input-small {
+    max-width: 120px;
+  }
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.75rem;
+  }
+  .manual-check-box {
+    min-width: 170px;
+    min-height: 52px;
+    border: 1px dashed #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+  }
+  .cek-manual-col {
+    display: none;
+  }
+  .catalog-table .input {
+    min-width: 120px;
+  }
+  @media print {
+    @page {
+      size: landscape;
+    }
+    .screen-only {
+      display: none !important;
+    }
+    .table-wrap {
+      overflow: visible;
+      border-color: #cbd5e1;
+    }
+    .manual-check-box {
+      min-width: 220px;
+      min-height: 64px;
+    }
+    .cek-manual-col {
+      display: table-cell;
+    }
+    .stock-log-table th,
+    .stock-log-table td {
+      font-size: 0.8rem;
+      padding: 0.4rem 0.5rem;
+    }
+  }
+</style>
+
+<div class="container">
+  <div class="print-only print-header">
+    <p class="title">Log Stock</p>
+    <div class="meta">
+      <span>Periode: {{ start_value|default('-', true) }} s/d {{ end_value|default('-', true) }}</span>
+      <span>Dicetak dari: {{ "Admin" if stock_blueprint == "admin" else "Office" }}</span>
+      <span>Total item: {{ rows|length }}</span>
+    </div>
+  </div>
+
+  <div class="toolbar screen-only">
+    <div>
+      <p class="note" style="margin: 0">{{ "Admin" if stock_blueprint == "admin" else "Office" }} / Stock</p>
+      <h1 style="margin: 0.1rem 0 0.3rem">Stock & Expenditure</h1>
+      <p class="subhead" style="margin: 0">
+        Ringkasan stok per kategori. Item stock bisa sinkron ke menu POS dan menghitung estimasi porsi dari gram per porsi.
+      </p>
+    </div>
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      <button class="button button-secondary" type="button" onclick="window.print()">Cetak log stock</button>
+    </div>
+  </div>
+
+  <div class="card screen-only" style="margin-bottom: 0.75rem">
+    <form class="filters-card" method="get" action="{{ url_for(stock_blueprint ~ '.stock_dashboard') }}">
+      <div>
+        <label class="label" for="start">Mulai</label>
+        <input class="input" type="date" id="start" name="start" value="{{ start_value }}" />
+      </div>
+      <div>
+        <label class="label" for="end">Sampai</label>
+        <input class="input" type="date" id="end" name="end" value="{{ end_value }}" />
+      </div>
+      <div>
+        <button class="button button-secondary" type="submit">Terapkan</button>
+      </div>
+    </form>
+    <p class="note-small" style="margin: 0">
+      Konversi berat tetap memakai kg. Jika item dijual per porsi, isi gram per porsi agar pemakaian POS dan estimasi porsi lebih realistis.
+    </p>
+    {% if totals.has_non_weight %}
+    <p class="note-small" style="margin: 0.4rem 0 0">
+      Total kartu di bawah hanya menjumlah item stock berbasis berat.
+    </p>
+    {% endif %}
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="label">Total kirim (kg)</div>
+      <div class="value">{{ totals.shipments_kg|round(2) }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Backlog masuk (kg)</div>
+      <div class="value">{{ totals.backlog_in_kg|round(2) }}</div>
+      <div class="note-small">Net: {{ totals.backlog_kg|round(2) }} kg</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Outflow / Waste (kg)</div>
+      <div class="value">{{ totals.outflow_kg|round(2) }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Pemakaian POS estimasi (kg)</div>
+      <div class="value">{{ totals.pos_kg|round(2) }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Estimasi stok (kg)</div>
+      <div class="value">{{ totals.stock_kg|round(2) }}</div>
+    </div>
+  </div>
+
+  <div class="layout-two-col">
+    <div class="left-col">
+      <div class="table-wrap">
+        {% if rows %}
+        <table class="table stock-log-table">
+          <thead>
+            <tr>
+              <th>Group</th>
+              <th>Unit stock</th>
+              <th class="cell-right">Kirim sebelum</th>
+              <th class="cell-right">Backlog sebelum</th>
+              <th class="cell-right">Kirim</th>
+              <th class="cell-right">Backlog</th>
+              <th class="cell-right">POS (porsi/unit terjual)</th>
+              <th class="cell-right">POS estimasi (kg)</th>
+              <th class="cell-right">Estimasi stok</th>
+              <th class="cell-right">Estimasi porsi</th>
+              <th class="screen-only">Catatan konfigurasi</th>
+              <th class="cek-manual-col">Cek manual</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+            <tr>
+              <td>
+                <a href="{{ url_for(stock_blueprint ~ '.stock_group_analytics', group_name=row.name) }}">
+                  {{ row.name }}
+                </a>
+              </td>
+              <td>{{ row.unit }}</td>
+              <td class="cell-right">{{ row.shipments_before_kg|round(2) }}</td>
+              <td class="cell-right">{{ row.backlog_before_kg|round(2) }}</td>
+              <td class="cell-right">{{ row.shipments_kg|round(2) }}</td>
+              <td class="cell-right">{{ row.backlog_kg|round(2) }}</td>
+              <td class="cell-right">{{ row.pos_qty|round(2) }} {{ row.pos_unit }}</td>
+              <td class="cell-right">
+                {% if row.pos_kg is not none %}
+                {{ row.pos_kg|round(2) }}
+                {% else %}
+                -
+                {% endif %}
+              </td>
+              <td class="cell-right">{{ row.stock_kg|round(2) }}</td>
+              <td class="cell-right">
+                {% if row.estimated_portions is not none %}
+                {{ row.estimated_portions|round(1) }}
+                {% else %}
+                -
+                {% endif %}
+              </td>
+              <td class="note-small screen-only">
+                {% if row.pos_unit and row.pos_unit not in ["ons", "kg"] %}
+                POS {{ row.pos_unit }}
+                {% else %}
+                -
+                {% endif %}
+              </td>
+              <td class="cek-manual-col"><div class="manual-check-box"></div></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="card">
+          <h2>Belum ada data</h2>
+          <p class="note-small">Tambahkan item stock, order vendor, atau backlog untuk mulai menghitung stok.</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="right-col screen-only">
+      {% if is_admin %}
+      <div class="card" style="margin-bottom: 0.75rem">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem">
+          <div>
+            <h2 style="margin:0">Item Stock</h2>
+            <p class="note-small" style="margin:0.2rem 0 0">{{ stock_items|length }} item terdaftar</p>
+          </div>
+          <button class="button" type="button" id="open-stock-wizard">+ Item Baru</button>
+        </div>
+        {% if stock_items %}
+        <div class="table-wrap" style="margin-top:0.75rem">
+        <table class="table table-compact catalog-table">
+          <thead>
+            <tr>
+              <th>Item stock</th>
+              <th>Unit</th>
+              <th>Catatan</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in stock_items %}
+            <tr>
+              <td>{{ row.name }}</td>
+              <td>{{ row.unit }}</td>
+              <td>{{ row.note or "-" }}</td>
+              <td style="text-align:right">
+                <button
+                  class="button button-secondary"
+                  type="button"
+                  data-edit-item
+                  data-item-id="{{ row.stock_item_id }}"
+                  data-item-name="{{ row.name }}"
+                  data-item-unit="{{ row.unit }}"
+                  data-item-note="{{ row.note or '' }}"
+                >Edit</button>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      {% if can_adjust %}
+      <div class="card" style="margin-bottom: 0.75rem">
+        <h2>Tambah Backlog</h2>
+        <form method="post" action="{{ url_for(stock_blueprint ~ '.stock_backlog') }}">
+          <input type="hidden" name="kind" value="backlog" />
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="label" for="item_name">Group</label>
+              <input class="input" id="item_name" name="item_name" list="item-names" required />
+            </div>
+            <div class="form-group">
+              <label class="label" for="backlog_date">Tanggal</label>
+              <input class="input" id="backlog_date" name="backlog_date" type="date" />
+            </div>
+            <div class="form-group">
+              <label class="label" for="qty_kg">Qty</label>
+              <input class="input" id="qty_kg" name="qty_kg" type="text" inputmode="decimal" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="label" for="note">Catatan</label>
+            <input class="input" id="note" name="note" type="text" />
+          </div>
+          <div style="text-align: right">
+            <button class="button" type="submit">Simpan backlog</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card" style="margin-bottom: 0.75rem">
+        <h2>Kurangi Stock (Outflow)</h2>
+        <form method="post" action="{{ url_for(stock_blueprint ~ '.stock_backlog') }}">
+          <input type="hidden" name="kind" value="outflow" />
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="label" for="outflow_item_name">Group</label>
+              <input class="input" id="outflow_item_name" name="item_name" list="item-names" required />
+            </div>
+            <div class="form-group">
+              <label class="label" for="outflow_date">Tanggal</label>
+              <input class="input" id="outflow_date" name="backlog_date" type="date" />
+            </div>
+            <div class="form-group">
+              <label class="label" for="outflow_qty">Qty</label>
+              <input class="input" id="outflow_qty" name="qty_kg" type="text" inputmode="decimal" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="label" for="outflow_note">Alasan (wajib)</label>
+            <input class="input" id="outflow_note" name="note" type="text" required />
+          </div>
+          <div style="text-align: right">
+            <button class="button" type="submit">Kurangi stock</button>
+          </div>
+        </form>
+      </div>
+      {% endif %}
+
+      {% if is_admin %}
+      <div class="card" style="margin-bottom: 0.75rem">
+        <h2>Mapping POS → Group</h2>
+        <form method="post" action="{{ url_for(stock_blueprint ~ '.stock_pos_mapping_add') }}">
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="label" for="pos_item_name">Nama item POS</label>
+              <input class="input" id="pos_item_name" name="pos_item_name" list="pos-menu-items" required />
+            </div>
+            <div class="form-group">
+              <label class="label" for="stock_group">Group</label>
+              <input class="input" id="stock_group" name="stock_group" list="item-names" required />
+            </div>
+            <div class="form-group">
+              <label class="label" for="pos_unit">Unit POS (opsional)</label>
+              <input class="input" id="pos_unit" name="unit" list="menu-unit-options" placeholder="Contoh: ons / porsi / pcs" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="label" for="pos_note">Catatan</label>
+            <input class="input" id="pos_note" name="note" type="text" />
+          </div>
+          <div style="text-align: right">
+            <button class="button" type="submit">Simpan mapping</button>
+          </div>
+        </form>
+      </div>
+      <div class="card" style="margin-bottom: 0.75rem">
+        <h2>Mapping POS (Bulk)</h2>
+        <form method="post" action="{{ url_for(stock_blueprint ~ '.stock_pos_mapping_bulk') }}">
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="label" for="match_text">Kata kunci POS</label>
+              <input class="input" id="match_text" name="match_text" placeholder="Contoh: Kepiting Jantan" required />
+            </div>
+            <div class="form-group">
+              <label class="label" for="match_mode">Pola</label>
+              <select class="input" id="match_mode" name="match_mode">
+                <option value="contains">Mengandung</option>
+                <option value="starts">Dimulai dengan</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="label" for="bulk_stock_group">Group</label>
+              <input class="input" id="bulk_stock_group" name="stock_group" list="item-names" required />
+            </div>
+            <div class="form-group">
+              <label class="label" for="bulk_unit">Unit POS (opsional)</label>
+              <input class="input" id="bulk_unit" name="unit" list="menu-unit-options" placeholder="Contoh: ons / porsi / pcs" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="label" for="bulk_note">Catatan</label>
+            <input class="input" id="bulk_note" name="note" type="text" />
+          </div>
+          <div style="text-align: right">
+            <button class="button" type="submit">Simpan bulk mapping</button>
+          </div>
+        </form>
+      </div>
+      {% endif %}
+
+      <datalist id="item-names">
+        {% for name in item_names %}
+        <option value="{{ name }}"></option>
+        {% endfor %}
+      </datalist>
+      <datalist id="stock-unit-options">
+        <option value="kg"></option>
+        <option value="g"></option>
+        <option value="ons"></option>
+        <option value="pcs"></option>
+        <option value="unit"></option>
+        <option value="pack"></option>
+      </datalist>
+      <datalist id="menu-unit-options">
+        <option value="porsi"></option>
+        <option value="ons"></option>
+        <option value="kg"></option>
+        <option value="pcs"></option>
+        <option value="unit"></option>
+      </datalist>
+      <datalist id="stock-menu-items"></datalist>
+      <datalist id="pos-menu-items"></datalist>
+
+      <div class="table-wrap">
+        {% if backlog_rows %}
+        <table class="table table-compact">
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Group</th>
+              <th>Jenis</th>
+              <th class="cell-right">Qty</th>
+              {% if is_admin %}
+              <th></th>
+              {% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in backlog_rows %}
+            <tr>
+              <td>{{ row.backlog_date|ddmmyyyy }}</td>
+              <td>
+                {{ row.item_name }}
+                {% if row.note %}
+                <div class="note-small">{{ row.note }}</div>
+                {% endif %}
+              </td>
+              <td>{{ row.kind or "backlog" }}</td>
+              <td class="cell-right">{{ row.qty_kg|round(2) }}</td>
+              {% if is_admin %}
+              <td style="text-align: right">
+                <form method="post" action="{{ url_for(stock_blueprint ~ '.stock_backlog_delete', backlog_id=row.backlog_id) }}" onsubmit="return confirm('Hapus backlog ini?');">
+                  <button class="button button-secondary" type="submit">Hapus</button>
+                </form>
+              </td>
+              {% endif %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="card">
+          <h2>Backlog kosong</h2>
+          <p class="note-small">Belum ada penyesuaian stok.</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="table-wrap" style="margin-top: 0.75rem;">
+        {% if pos_mappings %}
+        <div class="table-tools">
+          <input
+            class="input"
+            id="pos-mapping-filter"
+            type="text"
+            placeholder="Cari item POS atau group"
+          />
+          <span class="note-small" id="pos-mapping-count"></span>
+        </div>
+        <table class="table table-compact" id="pos-mapping-table">
+          <thead>
+            <tr>
+              <th>Item POS</th>
+              <th>Group</th>
+              <th>Unit</th>
+              <th>Gram/porsi</th>
+              <th>Catatan</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in pos_mappings %}
+            <tr data-search="{{ (row.pos_item_name ~ ' ' ~ row.stock_group ~ ' ' ~ (row.unit or '') ~ ' ' ~ (row.note or ''))|lower }}">
+              <td>{{ row.pos_item_name }}</td>
+              <td>{{ row.stock_group }}</td>
+              <td>
+                <form class="inline-form" method="post" action="{{ url_for(stock_blueprint ~ '.stock_pos_mapping_unit_update', mapping_id=row.mapping_id) }}">
+                  <input
+                    class="input input-small"
+                    name="unit"
+                    list="menu-unit-options"
+                    value="{{ row.unit or '' }}"
+                    placeholder="unit"
+                  />
+                  <button class="button button-secondary" type="submit">Simpan</button>
+                </form>
+              </td>
+              <td>
+                {% if row.estimated_grams_per_menu_unit is not none %}
+                {{ row.estimated_grams_per_menu_unit|round(0)|int }}g
+                {% else %}
+                -
+                {% endif %}
+              </td>
+              <td>{{ row.note or "-" }}</td>
+              <td style="text-align: right">
+                <form method="post" action="{{ url_for(stock_blueprint ~ '.stock_pos_mapping_delete', mapping_id=row.mapping_id) }}" onsubmit="return confirm('Hapus mapping ini?');">
+                  <button class="button button-secondary" type="submit">Hapus</button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="card">
+          <h2>Mapping POS kosong</h2>
+          <p class="note-small">Tambahkan mapping untuk item POS yang dihitung ke group.</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Stock Item Wizard -->
+<div id="stock-wizard-overlay" style="display:none; position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,0.45); overflow-y:auto; padding:2rem 1rem">
+  <div id="stock-wizard-dialog" style="background:#fff; border-radius:12px; max-width:620px; margin:0 auto; padding:1.5rem; position:relative">
+    <button type="button" id="close-stock-wizard" style="position:absolute; top:1rem; right:1rem; background:none; border:none; font-size:1.4rem; cursor:pointer; color:#6b7280; line-height:1">&times;</button>
+
+    <!-- Step indicator -->
+    <div id="wizard-step-indicator" style="display:flex; gap:0.5rem; margin-bottom:1.25rem; align-items:center">
+      <span class="wizard-dot" data-step="1" style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.78rem;font-weight:700;background:#2563eb;color:#fff">1</span>
+      <div style="flex:1;height:2px;background:#e5e7eb" id="wizard-line-1"></div>
+      <span class="wizard-dot" data-step="2" style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.78rem;font-weight:700;background:#e5e7eb;color:#9ca3af">2</span>
+      <div style="flex:1;height:2px;background:#e5e7eb" id="wizard-line-2"></div>
+      <span class="wizard-dot" data-step="3" style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.78rem;font-weight:700;background:#e5e7eb;color:#9ca3af">3</span>
+    </div>
+
+    <!-- Step 1: Name -->
+    <div id="wizard-step-1">
+      <h2 style="margin:0 0 0.25rem"><span id="wiz-title-action">Tambah</span> Item Stock</h2>
+      <p class="note-small" style="margin:0 0 1rem">Masukkan nama bahan atau bahan baku. Nama ini menjadi label grup di semua laporan.</p>
+      <div class="form-group">
+        <label class="label" for="wiz-name">Nama item stock</label>
+        <input class="input" id="wiz-name" type="text" list="item-names" placeholder="Contoh: Cumi, Kepiting Jantan, Minyak Goreng" autocomplete="off" />
+      </div>
+      <div class="form-group">
+        <label class="label" for="wiz-note">Catatan (opsional)</label>
+        <input class="input" id="wiz-note" type="text" placeholder="Opsional" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1rem">
+        <button class="button button-secondary" type="button" id="wiz-cancel-1">Batalkan</button>
+        <button class="button" type="button" id="wiz-next-1">Lanjut &rarr;</button>
+      </div>
+    </div>
+
+    <!-- Step 2: Unit -->
+    <div id="wizard-step-2" style="display:none">
+      <h2 style="margin:0 0 0.25rem">Unit Stock</h2>
+      <p class="note-small" style="margin:0 0 1rem">Pilih bagaimana stock ini diukur.</p>
+      <div id="wiz-unit-cards" style="display:grid; grid-template-columns:repeat(3,1fr); gap:0.6rem; margin-bottom:0.75rem">
+        <div class="wiz-unit-card" data-unit="kg" style="border:2px solid #e5e7eb; border-radius:10px; padding:0.85rem; cursor:pointer; text-align:center">
+          <div style="font-size:1.5rem; margin-bottom:0.3rem">⚖️</div>
+          <div style="font-weight:700; font-size:0.9rem">kg</div>
+          <div style="font-size:0.75rem; color:#6b7280; margin-top:0.2rem">Berat — stok dihitung dalam kilogram</div>
+        </div>
+        <div class="wiz-unit-card" data-unit="unit" style="border:2px solid #e5e7eb; border-radius:10px; padding:0.85rem; cursor:pointer; text-align:center">
+          <div style="font-size:1.5rem; margin-bottom:0.3rem">📦</div>
+          <div style="font-weight:700; font-size:0.9rem">unit</div>
+          <div style="font-size:0.75rem; color:#6b7280; margin-top:0.2rem">Per unit 1:1 — 1 POS terjual = 1 unit stock</div>
+        </div>
+        <div class="wiz-unit-card" data-unit="pcs" style="border:2px solid #e5e7eb; border-radius:10px; padding:0.85rem; cursor:pointer; text-align:center">
+          <div style="font-size:1.5rem; margin-bottom:0.3rem">🍽️</div>
+          <div style="font-weight:700; font-size:0.9rem">pcs</div>
+          <div style="font-size:0.75rem; color:#6b7280; margin-top:0.2rem">Per porsi — dijual satuan, berat per porsi dikonfigurasi</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:0.5rem; align-items:center; margin-bottom:0.25rem">
+        <span class="note-small">Lainnya:</span>
+        <input class="input" id="wiz-unit-custom" type="text" placeholder="Ketik unit custom..." style="max-width:160px" />
+      </div>
+      <p id="wiz-unit-selected-label" class="note-small" style="margin:0.5rem 0 0; color:#2563eb; font-weight:600; min-height:1.2em"></p>
+      <div style="display:flex; justify-content:space-between; gap:0.5rem; margin-top:1rem">
+        <button class="button button-secondary" type="button" id="wiz-back-2">&larr; Kembali</button>
+        <button class="button" type="button" id="wiz-next-2">Lanjut &rarr;</button>
+      </div>
+    </div>
+
+    <!-- Step 3: POS sync -->
+    <div id="wizard-step-3" style="display:none">
+      <h2 style="margin:0 0 0.25rem">Sinkronisasi POS Menu <span style="font-size:0.85rem;font-weight:400;color:#6b7280">(opsional)</span></h2>
+      <p class="note-small" style="margin:0 0 0.75rem">Pilih menu POS yang memakai bahan ini. Item yang dipilih akan otomatis dihitung ke grup stock ini.</p>
+      <input class="input" id="wiz-pos-search" type="text" placeholder="Cari menu POS..." style="margin-bottom:0.6rem" autocomplete="off" />
+      <div id="wiz-pos-loading" class="note-small" style="color:#6b7280; margin-bottom:0.5rem">Memuat daftar menu...</div>
+      <div id="wiz-pos-categories" style="max-height:340px; overflow-y:auto; border:1px solid #e5e7eb; border-radius:8px; background:#fafafa"></div>
+      <div id="wiz-pos-selected-count" class="note-small" style="margin:0.4rem 0 0; color:#2563eb; font-weight:600; min-height:1.2em"></div>
+      <div style="display:flex; justify-content:space-between; gap:0.5rem; margin-top:1rem; flex-wrap:wrap">
+        <button class="button button-secondary" type="button" id="wiz-back-3">&larr; Kembali</button>
+        <div style="display:flex; gap:0.5rem">
+          <button class="button button-secondary" type="button" id="wiz-skip-3">Lewati</button>
+          <button class="button" type="button" id="wiz-submit">Simpan ✓</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hidden form for actual submission -->
+    <form id="wiz-submit-form" method="post" action="{{ url_for(stock_blueprint ~ '.stock_item_wizard') }}" style="display:none">
+      <input type="hidden" name="name" id="wiz-form-name" />
+      <input type="hidden" name="unit" id="wiz-form-unit" />
+      <input type="hidden" name="note" id="wiz-form-note" />
+      <input type="hidden" name="mappings_json" id="wiz-form-mappings" />
+      <input type="hidden" name="stock_item_id" id="wiz-form-item-id" />
+    </form>
+  </div>
+</div>
+
+<script>
+window._stockPosMappings = {{ pos_mappings | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/stock-dashboard.js') }}?v=2"></script>
+{% endblock %}

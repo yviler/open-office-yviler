@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Tambah Karyawan{% endblock %}
+{% block content %}
+<style>
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.6rem;
+  }
+  .form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    flex-wrap: wrap;
+  }
+  @media (max-width: 640px) {
+    .form-actions {
+      justify-content: flex-start;
+    }
+  }
+</style>
+
+<div class="container">
+  <div style="margin-bottom: 0.75rem">
+    <p class="note" style="margin: 0">Admin / Karyawan</p>
+    <h1 style="margin: 0.1rem 0 0.3rem">Tambah Karyawan</h1>
+    <p class="subhead" style="margin: 0">
+      Isi data dasar karyawan sebelum absensi & payroll.
+    </p>
+  </div>
+
+  <div class="card">
+    <form method="post" action="{{ url_for('admin.employees_new') }}">
+      <div class="form-group">
+        <label class="label" for="full_name">Nama lengkap*</label>
+        <input
+          class="input"
+          type="text"
+          id="full_name"
+          name="full_name"
+          value="{{ form.get('full_name', '') }}"
+          required
+        />
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="label" for="nickname">Nama panggilan</label>
+          <input
+            class="input"
+            type="text"
+            id="nickname"
+            name="nickname"
+            value="{{ form.get('nickname', '') }}"
+          />
+        </div>
+        <div class="form-group">
+          <label class="label" for="role">Peran</label>
+          <input
+            class="input"
+            type="text"
+            id="role"
+            name="role"
+            value="{{ form.get('role', '') }}"
+          />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="label" for="national_id">National ID (KTP)</label>
+        <input
+          class="input"
+          type="text"
+          id="national_id"
+          name="national_id"
+          value="{{ form.get('national_id', '') }}"
+        />
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="label" for="join_date">Tanggal masuk</label>
+          <input
+            class="input"
+            type="date"
+            id="join_date"
+            name="join_date"
+            value="{{ form.get('join_date', '') }}"
+          />
+        </div>
+        <div class="form-group">
+          <label class="label" for="status">Status</label>
+          <select class="input" id="status" name="status">
+            <option value="active" {% if form.get('status') == 'active' or not form.get('status') %}selected{% endif %}>Aktif</option>
+            <option value="inactive" {% if form.get('status') == 'inactive' %}selected{% endif %}>Nonaktif</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="label" for="bank_name">Nama bank</label>
+          <input
+            class="input"
+            type="text"
+            id="bank_name"
+            name="bank_name"
+            value="{{ form.get('bank_name', '') }}"
+          />
+        </div>
+        <div class="form-group">
+          <label class="label" for="bank_account_no">No rekening</label>
+          <input
+            class="input"
+            type="text"
+            id="bank_account_no"
+            name="bank_account_no"
+            value="{{ form.get('bank_account_no', '') }}"
+          />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="label" for="note">Catatan</label>
+        <textarea class="input" id="note" name="note" rows="3">{{ form.get('note', '') }}</textarea>
+      </div>
+      <div class="form-actions">
+        <a class="button button-secondary" href="{{ url_for('admin.employees_dashboard') }}">
+          Kembali
+        </a>
+        <button class="button" type="submit">Simpan karyawan</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,731 @@
+{% extends "base.html" %}
+{% block title %}Ringkasan{% endblock %}
+{% block content %}
+<style>
+  :root {
+    --owner-ink: #0f172a;
+    --owner-muted: #475569;
+    --owner-accent: #0ea5a4;
+    --owner-accent-2: #f59e0b;
+    --owner-accent-3: #6366f1;
+    --owner-accent-4: #ef4444;
+    --owner-bg: #f8fafc;
+    --owner-card: #ffffff;
+    --owner-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+  }
+  body {
+    background: var(--owner-bg);
+  }
+  .owner-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .owner-title h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    letter-spacing: -0.02em;
+  }
+  .owner-title p {
+    margin: 0.35rem 0 0;
+    color: var(--owner-muted);
+  }
+  .owner-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .owner-card {
+    background: var(--owner-card);
+    border-radius: 14px;
+    padding: 1rem 1.25rem;
+    box-shadow: var(--owner-shadow);
+  }
+  .owner-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.85rem;
+    margin-bottom: 1rem;
+  }
+  .owner-hero {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .hero-card {
+    padding: 1.1rem 1.3rem;
+    border-radius: 16px;
+    background: linear-gradient(130deg, #0ea5a4 0%, #14b8a6 40%, #38bdf8 100%);
+    color: #f8fafc;
+    box-shadow: 0 18px 45px rgba(14, 116, 144, 0.25);
+  }
+  .hero-card .label {
+    color: rgba(248, 250, 252, 0.7);
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .hero-card .value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-top: 0.25rem;
+  }
+  .hero-card .hint {
+    font-size: 0.85rem;
+    margin-top: 0.35rem;
+    color: rgba(248, 250, 252, 0.8);
+  }
+  .metric {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .metric .label {
+    color: var(--owner-muted);
+    font-size: 0.8rem;
+    letter-spacing: 0.02em;
+  }
+  .metric .value {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--owner-ink);
+  }
+  .metric .hint {
+    font-size: 0.75rem;
+    color: var(--owner-muted);
+  }
+  .flow {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+  .flow-bar {
+    position: relative;
+    height: 10px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+  }
+  .flow-bar span {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+  }
+  .flow-income {
+    background: var(--owner-accent);
+  }
+  .flow-expense {
+    background: var(--owner-accent-2);
+  }
+  .trend-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.75rem;
+    padding: 0.2rem 0.45rem;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #0f172a;
+  }
+  .trend-up {
+    background: #dcfce7;
+    color: #14532d;
+  }
+  .trend-down {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+  .split-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .stack {
+    display: grid;
+    gap: 0.85rem;
+  }
+  .breakdown-list {
+    display: grid;
+    gap: 0.4rem;
+  }
+  .breakdown-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(120px, 1fr) auto auto;
+    gap: 0.5rem;
+    align-items: center;
+    font-size: 0.85rem;
+  }
+  .breakdown-row .bar {
+    height: 6px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+  }
+  .breakdown-row .bar span {
+    display: block;
+    height: 100%;
+    background: var(--owner-accent);
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    background: #e2e8f0;
+    color: #0f172a;
+  }
+  .mini-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+  .mini-table th,
+  .mini-table td {
+    text-align: left;
+    padding: 0.3rem 0.2rem;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .chart {
+    position: relative;
+    display: grid;
+    align-items: end;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 0.3rem;
+    height: 120px;
+    margin-top: 0.6rem;
+  }
+  .chart-bar {
+    border-radius: 6px 6px 2px 2px;
+    background: rgba(14, 165, 164, 0.65);
+  }
+  .chart-bar.expense {
+    background: rgba(245, 158, 11, 0.7);
+  }
+  .chart-axis {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    color: var(--owner-muted);
+    margin-top: 0.4rem;
+  }
+  .owner-footer {
+    text-align: right;
+    color: var(--owner-muted);
+    font-size: 0.75rem;
+    margin-top: 0.75rem;
+  }
+  .screen-only {
+    display: block;
+  }
+  .print-only {
+    display: none;
+  }
+  .print-section {
+    page-break-inside: avoid;
+  }
+  .owner-form {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    align-items: flex-end;
+  }
+  .owner-form .input {
+    max-width: 160px;
+  }
+  .print-header {
+    display: none;
+    margin-bottom: 0.5rem;
+  }
+  .print-header h1 {
+    font-size: 1.4rem;
+    margin: 0;
+  }
+  .print-header p {
+    margin: 0.2rem 0 0;
+    color: var(--owner-muted);
+    font-size: 0.85rem;
+  }
+  .today-hero {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.6rem;
+  }
+  .today-card {
+    border-radius: 14px;
+    padding: 0.85rem 1rem;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+  }
+  .today-card.emphasis {
+    background: linear-gradient(135deg, #0ea5a4, #14b8a6 45%, #22c55e 100%);
+    color: #f8fafc;
+    border: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    box-shadow: 0 18px 40px rgba(14, 116, 144, 0.25);
+  }
+  .today-card .label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64748b;
+  }
+  .today-card.emphasis .label {
+    color: rgba(248, 250, 252, 0.7);
+  }
+  .today-card .value {
+    font-size: 1.35rem;
+    font-weight: 700;
+    margin-top: 0.2rem;
+  }
+  .today-card.emphasis .value {
+    font-size: 2rem;
+    letter-spacing: -0.01em;
+  }
+  .today-card .hint {
+    font-size: 0.75rem;
+    color: #64748b;
+  }
+  .summary-hero {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.6rem;
+  }
+  .summary-card {
+    border-radius: 14px;
+    padding: 0.9rem 1.1rem;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+  }
+  .summary-card.emphasis {
+    background: linear-gradient(135deg, #0ea5a4, #14b8a6 45%, #22c55e 100%);
+    color: #f8fafc;
+    border: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    box-shadow: 0 20px 45px rgba(14, 116, 144, 0.25);
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 120px;
+  }
+  .summary-card .label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64748b;
+  }
+  .summary-card.emphasis .label {
+    color: rgba(248, 250, 252, 0.7);
+  }
+  .summary-card .value {
+    font-size: 1.45rem;
+    font-weight: 700;
+    margin-top: 0.2rem;
+  }
+  .summary-card.emphasis .value {
+    font-size: 2rem;
+    letter-spacing: -0.01em;
+  }
+  .summary-card .hint {
+    font-size: 0.75rem;
+    color: #64748b;
+  }
+  .summary-list {
+    display: grid;
+    gap: 0.35rem;
+    margin-top: 0.5rem;
+  }
+  .summary-list .row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    color: var(--owner-ink);
+  }
+  .line-chart {
+    width: 100%;
+    height: 200px;
+    margin-top: 0.6rem;
+  }
+  .line-chart path,
+  .line-chart polyline {
+    fill: none;
+    stroke-width: 2.2;
+  }
+  .line-income {
+    stroke: var(--owner-accent);
+  }
+  .line-expense {
+    stroke: var(--owner-accent-2);
+  }
+  .line-grid {
+    stroke: #e2e8f0;
+    stroke-width: 1;
+  }
+  .chart-wrap {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    gap: 0.5rem;
+    align-items: stretch;
+    margin-top: 0.6rem;
+  }
+  .y-axis {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    color: var(--owner-muted);
+  }
+  @media print {
+    body {
+      background: #ffffff;
+    }
+    .header,
+    .owner-actions,
+    .owner-form {
+      display: none !important;
+    }
+    .owner-card {
+      box-shadow: none;
+      border: 1px solid #e5e7eb;
+    }
+    .container {
+      max-width: 900px;
+      padding: 0.75rem;
+    }
+    .owner-header {
+      display: none !important;
+    }
+    .screen-only {
+      display: none !important;
+    }
+    .print-only {
+      display: block !important;
+    }
+    .print-header {
+      display: block !important;
+    }
+    .print-first {
+      page-break-after: always;
+    }
+    .chart-bar,
+    .hero-card {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .today-card.emphasis {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .summary-card.emphasis {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+      background: #ecfeff;
+      color: #0f172a;
+      border: 1px solid #bae6fd;
+      text-align: center;
+    }
+    .summary-card.emphasis .value {
+      color: #0f766e;
+    }
+    .summary-card.emphasis .label,
+    .summary-card.emphasis .hint {
+      color: #0f172a;
+    }
+    .today-card.emphasis {
+      background: #dcfce7;
+      color: #0f172a;
+      border: 1px solid #86efac;
+      text-align: center;
+    }
+    .today-card.emphasis .value {
+      color: #14532d;
+    }
+    .today-card.emphasis .label,
+    .today-card.emphasis .hint {
+      color: #0f172a;
+    }
+  }
+</style>
+
+<div class="container">
+  <div class="owner-header screen-only">
+    <div class="owner-title">
+      <h1>Ringkasan</h1>
+      <p>Periode {{ summary.start_date|ddmmyyyy }} - {{ summary.end_date|ddmmyyyy }}</p>
+    </div>
+    <div class="owner-actions">
+      <button class="button button-secondary" type="button" onclick="window.print()">Download PDF</button>
+    </div>
+  </div>
+
+  <div class="owner-card screen-only" style="margin-bottom: 1rem;">
+    <form class="owner-form" method="get">
+      <div class="form-group">
+        <label class="label" for="start">Mulai</label>
+        <input class="input" id="start" name="start" type="date" value="{{ summary.start_date.isoformat() }}" />
+      </div>
+      <div class="form-group">
+        <label class="label" for="end">Selesai</label>
+        <input class="input" id="end" name="end" type="date" value="{{ summary.end_date.isoformat() }}" />
+      </div>
+      <button class="button" type="submit">Terapkan</button>
+    </form>
+  </div>
+
+  <div class="print-only print-first">
+    <div class="print-header">
+      <h1>Ringkasan</h1>
+      <p>Periode {{ summary.start_date|ddmmyyyy }} - {{ summary.end_date|ddmmyyyy }}</p>
+    </div>
+
+    <div class="owner-card print-section" style="margin-bottom: 0.75rem;">
+      <h2>Ringkasan Periode</h2>
+      <div class="summary-hero">
+        <div class="summary-card emphasis">
+          <div class="label">Laba/Rugi</div>
+          <div class="value">Rp {{ summary.net|idr }}</div>
+          <div class="hint">Selisih pendapatan & biaya</div>
+        </div>
+        <div class="summary-card">
+          <div class="label">Pendapatan</div>
+          <div class="value">Rp {{ summary.income|idr }}</div>
+          <div class="hint">Rata-rata Rp {{ summary.income_avg|idr }} / hari</div>
+        </div>
+        <div class="summary-card">
+          <div class="label">Pengeluaran</div>
+          <div class="value">Rp {{ summary.expense|idr }}</div>
+          <div class="hint">Rata-rata Rp {{ summary.expense_avg|idr }} / hari</div>
+        </div>
+      </div>
+      <div class="summary-list">
+        <div class="row"><span>Tagihan (non-vendor)</span><span>Rp {{ outstanding_non_vendor|idr }}</span></div>
+        <div class="row"><span>Tagihan vendor</span><span>Rp {{ outstanding_vendor|idr }}</span></div>
+        <div class="row"><span>Reimburse menunggu</span><span>Rp {{ reimburse_total|idr }}</span></div>
+      </div>
+    </div>
+
+    <div class="owner-card print-section">
+      <h2>Saldo Dompet</h2>
+      {% if wallet_top %}
+      <table class="mini-table">
+        <thead>
+          <tr>
+            <th>Dompet</th>
+            <th style="text-align:right;">Saldo</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for wallet in wallet_top %}
+          <tr>
+            <td>{{ wallet.name }}</td>
+            <td style="text-align:right;">Rp {{ wallet.balance|idr }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="summary">Belum ada dompet dengan saldo.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="owner-card screen-only" style="margin-bottom: 1rem;">
+    <h2>Ringkasan Periode</h2>
+    <div class="summary-hero">
+      <div class="summary-card emphasis">
+        <div class="label">Laba/Rugi</div>
+        <div class="value">Rp {{ summary.net|idr }}</div>
+        <div class="hint">Selisih pendapatan & biaya</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">Pendapatan</div>
+        <div class="value">Rp {{ summary.income|idr }}</div>
+        <div class="hint">Rata-rata Rp {{ summary.income_avg|idr }} / hari</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">Pengeluaran</div>
+        <div class="value">Rp {{ summary.expense|idr }}</div>
+        <div class="hint">Rata-rata Rp {{ summary.expense_avg|idr }} / hari</div>
+      </div>
+    </div>
+    <div class="summary-list">
+      <div class="row"><span>Tagihan (non-vendor)</span><span>Rp {{ outstanding_non_vendor|idr }}</span></div>
+      <div class="row"><span>Tagihan vendor</span><span>Rp {{ outstanding_vendor|idr }}</span></div>
+      <div class="row"><span>Reimburse menunggu</span><span>Rp {{ reimburse_total|idr }}</span></div>
+    </div>
+  </div>
+
+  <div class="split-grid screen-only">
+    <div class="stack">
+      <div class="owner-card">
+        <h2>Ringkasan Hari Ini ({{ today|ddmmyyyy }})</h2>
+        <div class="today-hero">
+          <div class="today-card">
+            <div class="label">Pendapatan</div>
+            <div class="value">Rp {{ today_income|idr }}</div>
+            <div class="hint">Kasir + transaksi hari ini</div>
+          </div>
+          <div class="today-card">
+            <div class="label">Pengeluaran</div>
+            <div class="value">Rp {{ today_expense_total|idr }}</div>
+            <div class="hint">Dompet + kasir</div>
+          </div>
+          <div class="today-card">
+            <div class="label">Outstanding Income</div>
+            <div class="value">Rp {{ today_outstanding_income|idr }}</div>
+            <div class="hint">Meja belum bayar</div>
+          </div>
+          <div class="today-card emphasis">
+            <div class="label">Laba/Rugi Hari Ini</div>
+            <div class="value">Rp {{ today_net|idr }}</div>
+            <div class="hint">Pendapatan + outstanding - biaya</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="owner-card">
+        <h2>Komposisi Biaya Utama</h2>
+        {% if breakdown %}
+        <div class="breakdown-list">
+          {% for row in breakdown %}
+          <div class="breakdown-row">
+            <span>{{ row.label }}</span>
+            <div class="bar">
+              <span style="width: {{ row.percent }}%"></span>
+            </div>
+            <span>{{ row.percent }}%</span>
+            <span>Rp {{ row.amount|idr }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="summary">Belum ada pengeluaran di periode ini.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="owner-card">
+        <h2>Saldo Dompet Utama</h2>
+        {% if wallet_top %}
+        <table class="mini-table">
+          <thead>
+            <tr>
+              <th>Dompet</th>
+              <th style="text-align:right;">Saldo</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for wallet in wallet_top %}
+            <tr>
+              <td>{{ wallet.name }}</td>
+              <td style="text-align:right;">Rp {{ wallet.balance|idr }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <p class="summary">Belum ada dompet yang dilacak.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="owner-card" style="margin-top: 1rem;">
+    <h2>Tren Periode</h2>
+    <p class="summary">Garis pendapatan dan pengeluaran untuk seluruh periode.</p>
+    {% if trend_has_data and trend_count > 1 %}
+    <div class="chart-wrap">
+      <div class="y-axis">
+        <span>Rp {{ trend_max|round(0)|int|idr }}</span>
+        <span>Rp {{ (trend_max / 2)|round(0)|int|idr }}</span>
+        <span>Rp 0</span>
+      </div>
+      <svg class="line-chart" viewBox="0 0 640 200" preserveAspectRatio="none">
+        <line class="line-grid" x1="0" y1="180" x2="640" y2="180"></line>
+        <line class="line-grid" x1="0" y1="100" x2="640" y2="100"></line>
+        <polyline
+          class="line-income"
+          points="{% for row in trend_points %}{% set x = (loop.index0 / (trend_count - 1)) * 640 %}{% set y = 180 - ((row.income_value / trend_max) * 160) %}{{ x|round(1) }},{{ y|round(1) }} {% endfor %}"
+        />
+        <polyline
+          class="line-expense"
+          points="{% for row in trend_points %}{% set x = (loop.index0 / (trend_count - 1)) * 640 %}{% set y = 180 - ((row.expense_value / trend_max) * 160) %}{{ x|round(1) }},{{ y|round(1) }} {% endfor %}"
+        />
+      </svg>
+    </div>
+    {% elif trend_has_data %}
+      <p class="summary">Data periode hanya 1 hari, belum cukup untuk garis tren.</p>
+    {% else %}
+      <p class="summary">Belum ada data untuk grafik periode ini.</p>
+    {% endif %}
+    <div class="chart-axis">
+      <span>{{ trend_start_label|ddmmyyyy }}</span>
+      <span>{{ trend_end_label|ddmmyyyy }}</span>
+    </div>
+  </div>
+
+  <div class="owner-card print-only" style="margin-top: 0.75rem;">
+    <h2>Ringkasan Hari Ini ({{ today|ddmmyyyy }})</h2>
+    <div class="today-hero">
+      <div class="today-card">
+        <div class="label">Pendapatan</div>
+        <div class="value">Rp {{ today_income|idr }}</div>
+      </div>
+      <div class="today-card">
+        <div class="label">Pengeluaran</div>
+        <div class="value">Rp {{ today_expense_total|idr }}</div>
+      </div>
+      <div class="today-card">
+        <div class="label">Outstanding Income</div>
+        <div class="value">Rp {{ today_outstanding_income|idr }}</div>
+      </div>
+      <div class="today-card emphasis">
+        <div class="label">Laba/Rugi Hari Ini</div>
+        <div class="value">Rp {{ today_net|idr }}</div>
+        <div class="hint">Pendapatan + outstanding - biaya</div>
+      </div>
+    </div>
+    {% if today_items %}
+    <div style="margin-top:0.5rem;">
+      <div class="label" style="margin-bottom:0.35rem;">Pengeluaran terbesar hari ini</div>
+      <table class="mini-table">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Sumber</th>
+            <th style="text-align:right;">Jumlah</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in today_items %}
+          <tr>
+            <td>{{ row.label }}</td>
+            <td>{{ row.source }}</td>
+            <td style="text-align:right;">Rp {{ row.amount|idr }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="owner-footer">
+    Dicetak pada {{ today|ddmmyyyy }} · Ringkasan otomatis
+  </div>
+</div>
+{% endblock %}

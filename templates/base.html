@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <title>{% block title %}Manajemen Garden{% endblock %}</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        background: #f5f5f5;
+        color: #111827;
+      }
+
+      .container {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 1.5rem;
+      }
+
+      h1 {
+        font-size: 1.4rem;
+        margin-bottom: 1rem;
+      }
+
+      h2 {
+        font-size: 1.1rem;
+        margin-bottom: 0.6rem;
+      }
+
+      .layout-two-col {
+        display: flex;
+        gap: 1rem;
+        align-items: flex-start;
+      }
+
+      .left-col {
+        flex: 2;
+      }
+
+      .right-col {
+        flex: 1;
+      }
+
+      .card {
+        background: #ffffff;
+        border-radius: 8px;
+        padding: 1rem 1.25rem;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      }
+
+      .summary {
+        margin-bottom: 0.75rem;
+        font-size: 0.9rem;
+      }
+
+      .summary-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.2rem;
+      }
+
+      .summary-row span:first-child {
+        color: #4b5563;
+      }
+
+      .summary-row span:last-child {
+        font-weight: 600;
+      }
+
+      .table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+      }
+
+      .table th,
+      .table td {
+        padding: 0.4rem 0.5rem;
+        border-bottom: 1px solid #e5e7eb;
+        text-align: left;
+      }
+
+      .table thead {
+        background: #f9fafb;
+      }
+
+      .table-compact th,
+      .table-compact td {
+        padding: 0.25rem 0.4rem;
+      }
+
+      .form-group {
+        margin-bottom: 0.6rem;
+      }
+
+      .label {
+        display: block;
+        margin-bottom: 0.2rem;
+        font-size: 0.8rem;
+        color: #4b5563;
+      }
+
+      .input,
+      .file-input {
+        width: 100%;
+        padding: 0.35rem 0.45rem;
+        border-radius: 4px;
+        border: 1px solid #d1d5db;
+        font-size: 0.9rem;
+        background: #ffffff;
+      }
+
+      .button {
+        display: inline-block;
+        padding: 0.45rem 0.9rem;
+        border-radius: 4px;
+        border: none;
+        background: #111827;
+        color: #ffffff;
+        font-size: 0.9rem;
+        cursor: pointer;
+        text-decoration: none;
+      }
+
+      .button:hover {
+        background: #020617;
+      }
+
+      .button-secondary {
+        background: #e5e7eb;
+        color: #111827;
+      }
+
+      .button-secondary:hover {
+        background: #d1d5db;
+      }
+
+      .link-small {
+        font-size: 0.8rem;
+        color: #2563eb;
+        text-decoration: none;
+      }
+
+      .link-small:hover {
+        text-decoration: underline;
+      }
+
+      /* Flash messages */
+      .flash-list {
+        list-style: none;
+        padding: 0;
+        margin: 0 0 0.75rem 0;
+      }
+
+      .flash-list li {
+        background: #fef3c7;
+        border: 1px solid #fbbf24;
+        color: #92400e;
+        padding: 0.4rem 0.6rem;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        margin-bottom: 0.3rem;
+      }
+
+      /* Top header */
+      .header {
+        background: #111827;
+        color: #f9fafb;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+        position: sticky;
+        top: 0;
+        z-index: 5;
+      }
+
+      .header-inner {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.85rem 1.25rem;
+        background: #111827;
+        color: #f9fafb;
+        max-width: 1320px;
+        margin: 0 auto;
+      }
+
+      .header-left {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex: 1;
+      }
+
+      .header-center {
+        display: flex;
+        justify-content: center;
+        gap: 0.75rem;
+        flex: 2;
+        flex-wrap: wrap;
+      }
+
+      .header-right {
+        display: flex;
+        justify-content: flex-end;
+        flex: 1;
+      }
+
+      .back-link,
+      .dash-link,
+      .link-small {
+        color: rgb(36, 36, 36);
+        text-decoration: none;
+        font-size: 0.9rem;
+        padding: 0.25rem 0.65rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        transition: background 0.2s ease, color 0.2s ease,
+          border-color 0.2s ease;
+      }
+
+      .back-link,
+      .dash-link {
+        border-color: #ffffff;
+        background: #ffffff;
+        color: #111827;
+        font-weight: 600;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      }
+
+      .back-link:hover,
+      .dash-link:hover {
+        background: #93ea08;
+        color: #0f172a;
+        border-color: #eab308;
+      }
+
+      .link-small:hover {
+        text-decoration: underline;
+      }
+
+      .nav-link {
+        color: #e2e8f0;
+        text-decoration: none;
+        font-size: 0.9rem;
+        padding: 0.3rem 0.75rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        transition: background 0.2s ease, color 0.2s ease;
+      }
+
+      .nav-link:hover {
+        background: rgba(148, 163, 184, 0.2);
+        color: #f8fafc;
+      }
+
+      .user-menu {
+        position: relative;
+      }
+
+      .user-card {
+        background: #0f172a;
+        padding: 0.6rem 0.85rem;
+        border-radius: 12px;
+        line-height: 1.3;
+        min-width: 190px;
+        text-align: right;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08),
+          0 12px 30px rgba(0, 0, 0, 0.3);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+        color: inherit;
+        font: inherit;
+      }
+
+      .user-card .name {
+        font-weight: 600;
+        color: #f9fafb;
+      }
+
+      .user-card .role {
+        font-size: 0.8rem;
+        color: #cbd5e1;
+      }
+
+      .user-card .chevron {
+        font-size: 0.75rem;
+        color: #94a3b8;
+        align-self: flex-end;
+      }
+
+      .user-dropdown {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        min-width: 170px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+        display: none;
+        overflow: hidden;
+      }
+
+      .user-menu.open .user-dropdown {
+        display: block;
+      }
+
+      .dropdown-link {
+        display: block;
+        padding: 0.65rem 0.75rem;
+        color: #0f172a;
+        text-decoration: none;
+        font-size: 0.9rem;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+
+      .dropdown-link:hover {
+        background: #e2e8f0;
+        color: #0b1224;
+      }
+
+      .print-only {
+        display: none;
+      }
+
+      .no-print {
+        display: block;
+      }
+
+      .print-header {
+        border-bottom: 1px solid #e5e7eb;
+        margin-bottom: 0.75rem;
+        padding-bottom: 0.4rem;
+      }
+
+      .print-header .title {
+        margin: 0;
+        font-size: 1.2rem;
+        font-weight: 700;
+      }
+
+      .print-header .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-top: 0.2rem;
+        font-size: 0.85rem;
+        color: #475569;
+      }
+
+      @media (max-width: 720px) {
+        .header-inner {
+          flex-direction: column;
+          align-items: stretch;
+          gap: 0.6rem;
+        }
+        .header-center {
+          justify-content: flex-start;
+        }
+        .user-card {
+          text-align: left;
+        }
+      }
+
+      @media print {
+        body {
+          background: #ffffff;
+          color: #0f172a;
+        }
+
+        .header,
+        .header-inner,
+        .flash-list,
+        .user-menu,
+        .user-dropdown,
+        .button,
+        .button-secondary,
+        .nav-link,
+        .back-link,
+        .dash-link,
+        .filters-card,
+        .payment-form,
+        form {
+          display: none !important;
+        }
+
+        .print-only {
+          display: block;
+        }
+
+        .no-print {
+          display: none !important;
+        }
+
+        .container {
+          max-width: none;
+          padding: 0;
+        }
+
+        .layout-two-col {
+          display: block;
+        }
+
+        .left-col,
+        .right-col {
+          flex: 1 1 auto;
+        }
+
+        .card,
+        .summary-card,
+        .table-wrap {
+          background: #ffffff !important;
+          box-shadow: none !important;
+          border-color: #d1d5db !important;
+        }
+
+        .table-wrap {
+          overflow: visible !important;
+        }
+
+        .summary-card {
+          break-inside: avoid;
+          page-break-inside: avoid;
+        }
+
+        .table thead {
+          background: #f3f4f6 !important;
+        }
+
+        .table th,
+        .table td {
+          border-bottom: 1px solid #d1d5db;
+        }
+
+        .print-compact .table {
+          font-size: 0.8rem;
+        }
+
+        .print-compact .table th,
+        .print-compact .table td {
+          padding: 0.25rem 0.35rem;
+        }
+
+        .print-page-break {
+          break-before: page;
+          page-break-before: always;
+        }
+
+        tr,
+        img {
+          break-inside: avoid;
+          page-break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    {% set back_target = request.referrer %} {% if back_target and 'auth/login'
+    in back_target %} {% set back_target = None %} {% endif %} {% set user_role
+    = current_user.role if current_user.is_authenticated else None %} {% if not
+    back_target %} {% if user_role == 'cashier' %} {% set back_target =
+    url_for('office.cashier_dashboard') %} {% else %} {% set back_target =
+    url_for('office.office_dashboard') %} {% endif %} {% endif %} {% if
+    current_user.is_authenticated and user_role == 'admin' %} {% set
+    dashboard_target = url_for('admin.admin_dashboard') %} {% set pasar_target
+    = url_for('admin.pasar_dashboard') %} {% set wallet_target =
+    url_for('admin.wallet_dashboard') %} {% set bills_target =
+    url_for('admin.bills_index') %} {% set vendors_target =
+    url_for('admin.vendors_dashboard') %} {% set stock_target =
+    url_for('admin.stock_dashboard') %} {% set employees_target =
+    url_for('admin.employees_dashboard') %} {% set cashier_target =
+    url_for('admin.cashier_dashboard') %} {% elif current_user.is_authenticated
+    and user_role == 'cashier' %} {% set dashboard_target =
+    url_for('office.cashier_dashboard') %} {% else %} {% set dashboard_target =
+    url_for('office.office_dashboard') %} {% set pasar_target =
+    url_for('office.pasar_dashboard') %} {% set wallet_target =
+    url_for('office.wallet_dashboard') %} {% set bills_target =
+    url_for('office.bills_index') %} {% set vendors_target =
+    url_for('office.vendors_dashboard') %} {% set stock_target =
+    url_for('office.stock_dashboard') %} {% set employees_target =
+    url_for('office.employees_dashboard') %} {% endif %}
+
+    <div class="header">
+      <div class="header-inner">
+        <div class="header-left">
+          <a class="back-link" href="{{ back_target }}">Kembali</a>
+          {% if current_user.is_authenticated and user_role == 'admin' %}
+          <a class="dash-link" href="{{ url_for('admin.admin_dashboard') }}"
+            >Admin</a
+          >
+          <a class="dash-link" href="{{ url_for('office.office_dashboard') }}"
+            >Office</a
+          >
+          {% elif current_user.is_authenticated and user_role == 'cashier' %}
+          <a class="dash-link" href="{{ dashboard_target }}">Dashboard</a>
+          {% else %}
+          <a class="dash-link" href="{{ dashboard_target }}">Dashboard</a>
+          {% endif %}
+        </div>
+        <div class="header-center">
+          {% if current_user.is_authenticated and user_role == 'cashier' %}
+          <a class="nav-link" href="{{ dashboard_target }}">Kasir</a>
+          {% else %}
+          <a class="nav-link" href="{{ pasar_target }}">Pasar</a>
+          <a class="nav-link" href="{{ bills_target }}">Tagihan</a>
+          <a class="nav-link" href="{{ wallet_target }}">Wallet</a>
+          <a class="nav-link" href="{{ vendors_target }}">Vendors</a>
+          <a class="nav-link" href="{{ stock_target }}">Stock</a>
+          {% if user_role == 'admin' %}
+          <a class="nav-link" href="{{ cashier_target }}">Kasir</a>
+          {% endif %}
+          <a class="nav-link" href="{{ employees_target }}">Karyawan</a>
+          {% endif %}
+        </div>
+        <div class="header-right">
+          <div class="user-menu" id="userMenu">
+            <button class="user-card" id="userMenuToggle" type="button">
+              {% if current_user.is_authenticated %}
+              <div class="name">
+                {{ current_user.full_name or current_user.username }}
+              </div>
+              <div class="role">{{ current_user.role }}</div>
+              {% else %}
+              <div class="name">Tamu</div>
+              <div class="role">Belum masuk</div>
+              {% endif %}
+              <span class="chevron">&#9662;</span>
+            </button>
+            <div class="user-dropdown" id="userMenuDropdown">
+              {% if current_user.is_authenticated %}
+              <a href="{{ url_for('auth.logout') }}" class="dropdown-link"
+                >Keluar</a
+              >
+              {% else %}
+              <a href="{{ url_for('auth.login') }}" class="dropdown-link"
+                >Masuk</a
+              >
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="container">
+      {% with messages = get_flashed_messages(with_categories=true) %} {% if
+      messages %}
+      <ul class="flash-list">
+        {% for category, msg in messages %}
+        <li>{{ msg }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %} {% endwith %} {% block content %}{% endblock %}
+    </div>
+    <script>
+      (function () {
+        const menu = document.getElementById("userMenu");
+        const toggle = document.getElementById("userMenuToggle");
+        if (!menu || !toggle) return;
+
+        const closeMenu = () => menu.classList.remove("open");
+
+        toggle.addEventListener("click", (event) => {
+          event.stopPropagation();
+          menu.classList.toggle("open");
+        });
+
+        document.addEventListener("click", (event) => {
+          if (!menu.contains(event.target)) {
+            closeMenu();
+          }
+        });
+
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") {
+            closeMenu();
+          }
+        });
+      })();
+    </script>
+    <script>
+      (function () {
+        const moneyInputs = () =>
+          Array.from(document.querySelectorAll("input[data-money='true']"));
+        const stripCommas = (value) => (value || "").replace(/,/g, "");
+        const formatMoney = (value) => {
+          const cleaned = stripCommas(value).replace(/[^\d.]/g, "");
+          if (!cleaned) return "";
+          const parts = cleaned.split(".");
+          const intPart = parts[0] || "0";
+          const formatted = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+          if (parts.length > 1 && parts[1]) {
+            return `${formatted}.${parts[1]}`;
+          }
+          return formatted;
+        };
+
+        const applyFormat = (input) => {
+          input.value = formatMoney(input.value);
+        };
+
+        moneyInputs().forEach(applyFormat);
+
+        document.addEventListener("focusin", (event) => {
+          const target = event.target;
+          if (target instanceof HTMLInputElement && target.dataset.money === "true") {
+            target.value = stripCommas(target.value);
+          }
+        });
+        document.addEventListener("focusout", (event) => {
+          const target = event.target;
+          if (target instanceof HTMLInputElement && target.dataset.money === "true") {
+            applyFormat(target);
+          }
+        });
+
+        document.addEventListener("submit", (event) => {
+          const form = event.target;
+          if (!(form instanceof HTMLFormElement)) return;
+          form
+            .querySelectorAll("input[data-money='true']")
+            .forEach((input) => {
+              input.value = stripCommas(input.value);
+            });
+        });
+      })();
+    </script>
+    {% block scripts %}{% endblock %}
+  </body>
+</html>

@@ -1,0 +1,220 @@
+{% extends "base.html" %} {% block title %}Karyawan & Gaji{% endblock %} {%
+block content %}
+<style>
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .summary-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    background: #ffffff;
+  }
+  .summary-card .label {
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+  .summary-card .value {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-top: 0.1rem;
+  }
+  .summary-card .note {
+    margin-top: 0.35rem;
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+  .function-grid {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .function-grid a {
+    text-decoration: none;
+  }
+  .function-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.7rem 0.8rem;
+    background: #f8fafc;
+  }
+  .function-card h3 {
+    margin: 0 0 0.2rem;
+    font-size: 0.95rem;
+  }
+  .function-card p {
+    margin: 0;
+    color: #6b7280;
+    font-size: 0.85rem;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.6rem;
+  }
+  .form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    flex-wrap: wrap;
+  }
+  @media (max-width: 640px) {
+    .form-actions {
+      justify-content: flex-start;
+    }
+  }
+</style>
+
+<div class="container">
+  <div style="margin-bottom: 0.75rem">
+    <p class="note" style="margin: 0">Office</p>
+    <h1 style="margin: 0.1rem 0 0.3rem">Karyawan & Gaji</h1>
+    <p class="subhead" style="margin: 0">
+      Kelola data karyawan, absensi, gaji, dan pinjaman.
+    </p>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="label">Karyawan aktif</div>
+      <div class="value">{{ active_employees|default(0) }}</div>
+      <div class="note">Total karyawan aktif saat ini.</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Pinjaman aktif</div>
+      <div class="value">{{ active_loans|default(0) }}</div>
+      <div class="note">Pinjaman yang masih berjalan.</div>
+    </div>
+    {% if current_user.role in ["admin", "viewer"] %}
+    <div class="summary-card">
+      <div class="label">Payroll</div>
+      {% if latest_payroll %}
+      <div class="value">{{ latest_payroll.run_date|ddmmyyyy }}</div>
+      {% else %}
+      <div class="value">-</div>
+      {% endif %}
+      <div class="note">Tanggal run terakhir.</div>
+    </div>
+    {% endif %}
+    <div class="summary-card">
+      <div class="label">Tanggal hari ini</div>
+      <div class="value">{{ today|ddmmyyyy }}</div>
+      <div class="note">Input absensi & payroll.</div>
+    </div>
+  </div>
+
+  <div class="layout-two-col">
+    <div class="left-col">
+      <div class="card" style="margin-bottom: 0.75rem">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            margin-bottom: 0.75rem;
+          "
+        >
+          <h2 style="margin: 0">Daftar Karyawan</h2>
+          <a class="button" href="{{ url_for('office.employees_new') }}"
+            >Tambah karyawan</a
+          >
+        </div>
+
+        {% if employees %}
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Nama</th>
+              <th>Peran</th>
+              <th>Status</th>
+              <th>Masuk</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for emp in employees %}
+            <tr>
+              <td>
+                <strong>{{ emp.full_name }}</strong>
+                <div class="note" style="font-size: 0.8rem">
+                  {{ emp.nickname or "-" }}
+                </div>
+              </td>
+              <td>{{ emp.role or "-" }}</td>
+              <td>{{ "Aktif" if emp.is_active else "Nonaktif" }}</td>
+              <td>{{ emp.join_date|ddmmyyyy if emp.join_date else "-" }}</td>
+              <td style="text-align: right">
+                <a
+                  class="button button-secondary"
+                  href="{{ url_for('office.employees_edit', employee_id=emp.employee_id) }}"
+                  >Edit</a
+                >
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <p style="margin: 0; color: #6b7280">
+          Belum ada data karyawan. Tambahkan karyawan baru di panel kanan.
+        </p>
+        {% endif %}
+      </div>
+
+    </div>
+
+    <div class="right-col">
+      <div class="card" style="margin-top: 0.75rem">
+        <h2>Checklist cepat</h2>
+        <ul style="padding-left: 1.1rem; margin: 0; font-size: 0.9rem">
+          <li>Tambah data karyawan baru.</li>
+          <li>Isi absensi harian.</li>
+          <li>Jalankan payroll bulanan.</li>
+        </ul>
+      </div>
+
+      <div class="card" style="margin-top: 0.75rem">
+        <h2>Fungsi Karyawan</h2>
+        <div class="function-grid">
+          <a
+            href="{{ url_for('office.employees_attendance') }}"
+            class="function-card"
+          >
+            <h3>Absensi</h3>
+            <p>Rekap hadir/cuti/izin/sakit per bulan.</p>
+          </a>
+          <a
+            href="{{ url_for('office.employees_loans') }}"
+            class="function-card"
+          >
+            <h3>Pinjaman</h3>
+            <p>Ajukan pinjaman baru dan atur potongan bulanan.</p>
+          </a>
+          <a
+            href="{{ url_for('office.employees_leaves') }}"
+            class="function-card"
+          >
+            <h3>Cuti</h3>
+            <p>Ajukan cuti dan lihat status approval.</p>
+          </a>
+          {% if current_user.role in ["admin", "viewer"] %}
+          <a href="#" class="function-card">
+            <h3>Payroll</h3>
+            <p>Jalankan payroll per periode dan cek slip.</p>
+          </a>
+          <a href="#" class="function-card">
+            <h3>Riwayat Gaji</h3>
+            <p>Atur perubahan gaji per periode.</p>
+          </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

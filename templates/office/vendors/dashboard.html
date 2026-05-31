@@ -1,0 +1,159 @@
+{% extends "base.html" %} {% block title %}Vendor{% endblock %} {% block content
+%}
+<style>
+  .vendor-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+  }
+  .vendor-summary .summary-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 0.65rem 0.75rem;
+    background: #ffffff;
+  }
+  .vendor-summary .summary-card h3 {
+    margin: 0 0 0.25rem;
+    font-size: 0.95rem;
+  }
+  .vendor-summary .summary-card .value {
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+</style>
+
+<div class="container">
+  <div style="margin-bottom: 0.75rem">
+    <p class="note" style="margin: 0">Office</p>
+    <h1 style="margin: 0.1rem 0 0.3rem">Vendor</h1>
+    <p class="subhead" style="margin: 0">
+      Direktori vendor dan ringkasan tagihan sederhana.
+    </p>
+  </div>
+
+  <div class="vendor-summary">
+    <div class="summary-card">
+      <h3>Total vendor</h3>
+      <div class="value">{{ total_vendors|default(0) }}</div>
+    </div>
+    <div class="summary-card">
+      <h3>Vendor aktif</h3>
+      <div class="value">{{ active_vendors|default(0) }}</div>
+    </div>
+    <div class="summary-card">
+      <h3>Tagihan terbuka</h3>
+      <div class="value">{{ open_bills|default(0) }}</div>
+    </div>
+    <div class="summary-card">
+      <h3>Total belum lunas</h3>
+      <div class="value">{{ unpaid_total|idr }}</div>
+    </div>
+  </div>
+
+  <div class="layout-two-col">
+    <div class="left-col">
+      <div class="card">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            margin-bottom: 0.75rem;
+          "
+        >
+          <h2 style="margin: 0">Daftar Vendor</h2>
+          <a class="button" href="{{ url_for('office.vendors_new') }}"
+            >Tambah vendor</a
+          >
+        </div>
+
+        {% if vendors %}
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Vendor</th>
+              <th>Kontak</th>
+              <th>Status</th>
+              <th>Catatan</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for vendor in vendors %}
+            <tr>
+              <td>
+                <strong>
+                  <a href="{{ url_for('office.vendor_detail', vendor_id=vendor.vendor_id) }}">
+                    {{ vendor.name }}
+                  </a>
+                </strong>
+                <div class="note" style="font-size: 0.8rem">
+                  ID {{ vendor.vendor_id }}
+                </div>
+              </td>
+              <td>
+                <div>{{ vendor.contact_person or "-" }}</div>
+                <div class="note" style="font-size: 0.8rem">
+                  {{ vendor.phone or "-" }}
+                </div>
+              </td>
+              <td>{{ "Aktif" if vendor.is_active else "Nonaktif" }}</td>
+              <td>{{ vendor.note or "-" }}</td>
+              <td>
+                <a href="{{ url_for('office.vendor_detail', vendor_id=vendor.vendor_id) }}">Detail</a>
+                |
+                <a href="{{ url_for('office.vendor_edit', vendor_id=vendor.vendor_id) }}">Edit</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <p style="font-size: 0.9rem; margin: 0">
+          Belum ada vendor. Tambahkan vendor baru untuk mulai mencatat tagihan.
+        </p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="right-col">
+      <div class="card" style="margin-bottom: 0.75rem">
+        <h2>Aksi cepat</h2>
+        <div style="display: flex; flex-direction: column; gap: 0.4rem">
+          <a class="button" href="{{ url_for('office.vendors_orders') }}"
+            >Input order vendor</a
+          >
+          <a class="button button-secondary" href="{{ url_for('office.vendors_unpaid') }}"
+            >Lihat tagihan belum lunas</a
+          >
+          <a class="button button-secondary" href="{{ url_for('office.vendors_unpaid', autoprint=1) }}"
+            >Cetak semua tagihan vendor</a
+          >
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Catatan</h2>
+        <ul style="padding-left: 1.1rem; margin: 0; font-size: 0.9rem">
+          <li>Vendor aktif dipakai untuk input tagihan.</li>
+          <li>Update status jika vendor tidak dipakai lagi.</li>
+          <li>Tagihan vendor akan muncul di menu Tagihan.</li>
+        </ul>
+      </div>
+
+      <div class="card" style="margin-top: 0.75rem">
+        <h2>Langkah berikutnya</h2>
+        <p style="font-size: 0.9rem; margin: 0 0 0.4rem">Setelah CRUD siap:</p>
+        <ul style="padding-left: 1.1rem; margin: 0; font-size: 0.9rem">
+          <li>Tambah item per vendor.</li>
+          <li>Buat bill saat shipment masuk.</li>
+          <li>Pantau tagihan per vendor.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,490 @@
+{% extends "base.html" %}
+{% block title %}Absensi Bulanan{% endblock %}
+{% block content %}
+<style>
+  .attendance-shell {
+    display: grid;
+    gap: 0.9rem;
+    padding-bottom: 7rem;
+  }
+  .year-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  .month-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 0.65rem;
+  }
+  .month-card {
+    display: block;
+    text-decoration: none;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 0.8rem 0.85rem;
+    background: #ffffff;
+    color: inherit;
+  }
+  .month-card.is-selected {
+    border-color: #0f766e;
+    box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.12);
+  }
+  .month-card.is-current {
+    background: #f0fdfa;
+  }
+  .month-card .month-name {
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .month-card .month-meta {
+    margin-top: 0.25rem;
+    font-size: 0.82rem;
+    color: #64748b;
+  }
+  .month-pill {
+    display: inline-block;
+    margin-top: 0.5rem;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+  }
+  .month-pill.empty {
+    background: #f1f5f9;
+    color: #475569;
+  }
+  .month-pill.draft {
+    background: #fff7ed;
+    color: #9a3412;
+  }
+  .month-pill.submitted {
+    background: #ecfdf5;
+    color: #166534;
+  }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.75rem;
+  }
+  .summary-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 0.9rem 1rem;
+    background: #ffffff;
+  }
+  .summary-card .label {
+    font-size: 0.82rem;
+    color: #64748b;
+  }
+  .summary-card .value {
+    margin-top: 0.15rem;
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+  .editor-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    align-items: end;
+  }
+  .search-input {
+    min-width: 240px;
+  }
+  .status-banner {
+    border-radius: 14px;
+    padding: 0.85rem 1rem;
+    border: 1px solid #e5e7eb;
+    background: #f8fafc;
+    color: #334155;
+  }
+  .status-banner.submitted {
+    background: #ecfdf5;
+    border-color: #86efac;
+    color: #166534;
+  }
+  .status-banner.pending {
+    background: #fffbeb;
+    border-color: #fcd34d;
+    color: #92400e;
+  }
+  .editor-grid {
+    display: grid;
+    gap: 0.8rem;
+  }
+  .employee-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    padding: 1rem;
+    background: #ffffff;
+  }
+  .employee-card.is-hidden {
+    display: none;
+  }
+  .employee-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    align-items: start;
+    margin-bottom: 0.85rem;
+  }
+  .employee-head h2 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+  .employee-meta {
+    margin-top: 0.2rem;
+    color: #64748b;
+    font-size: 0.84rem;
+  }
+  .employee-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 0.65rem;
+    margin-bottom: 0.85rem;
+  }
+  .metric {
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 0.7rem 0.8rem;
+    background: #f8fafc;
+  }
+  .metric .label {
+    font-size: 0.78rem;
+    color: #64748b;
+  }
+  .metric .value {
+    margin-top: 0.1rem;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .counts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: 0.6rem;
+    margin-bottom: 0.8rem;
+  }
+  .field-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.65rem;
+  }
+  .sticky-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    background: rgba(15, 23, 42, 0.95);
+    color: #f8fafc;
+    border-top: 1px solid rgba(148, 163, 184, 0.22);
+    backdrop-filter: blur(12px);
+  }
+  .sticky-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0.8rem 1rem;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .sticky-copy {
+    display: grid;
+    gap: 0.2rem;
+  }
+  .sticky-copy strong {
+    font-size: 0.98rem;
+  }
+  .sticky-copy span {
+    font-size: 0.82rem;
+    color: #cbd5e1;
+  }
+  .sticky-actions {
+    display: flex;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .sticky-actions .button[disabled] {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+</style>
+
+<div class="container attendance-shell">
+  <div>
+    <p class="note" style="margin: 0">Office / Karyawan</p>
+    <h1 style="margin: 0.1rem 0 0.3rem">Absensi Bulanan</h1>
+    <p class="subhead" style="margin: 0">
+      Pilih bulan, isi rekap absensi, lalu simpan draft atau submit sekali untuk dikunci.
+    </p>
+  </div>
+
+  <div class="card">
+    <div class="year-strip" style="margin-bottom: 0.8rem;">
+      <div>
+        <h2 style="margin: 0">Kalender {{ period_year }}</h2>
+        <p class="note" style="margin: 0.2rem 0 0">Klik bulan untuk buka absensi bulan tersebut.</p>
+      </div>
+      <div class="sticky-actions">
+        <a class="button button-secondary" href="{{ url_for('office.employees_attendance', period=(period_year - 1)|string ~ '-' ~ '%02d'|format(period_start.month)) }}">
+          {{ period_year - 1 }}
+        </a>
+        <a class="button button-secondary" href="{{ url_for('office.employees_attendance', period=(period_year + 1)|string ~ '-' ~ '%02d'|format(period_start.month)) }}">
+          {{ period_year + 1 }}
+        </a>
+      </div>
+    </div>
+    <div class="month-grid">
+      {% for card in month_cards %}
+      <a
+        class="month-card {{ 'is-selected' if card.is_selected else '' }} {{ 'is-current' if card.is_current_month else '' }}"
+        href="{{ url_for('office.employees_attendance', period=card.period_value) }}"
+      >
+        <div class="month-name">{{ card.month_number }}. {{ card.month_label }}</div>
+        <div class="month-meta">{{ card.attendance_count }} baris tersimpan</div>
+        <span class="month-pill {{ card.tone }}">{{ card.state_label }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="label">Bulan aktif</div>
+      <div class="value">{{ period_start.strftime('%B %Y') }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Jumlah hari bulan ini</div>
+      <div class="value">{{ days_in_month }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Karyawan dengan hutang aktif</div>
+      <div class="value">{{ employees_with_loans }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Total sisa hutang aktif</div>
+      <div class="value">{{ total_loan_balance|idr }}</div>
+    </div>
+  </div>
+
+  {% if pending_request %}
+  <div class="status-banner pending">
+    Bulan ini sudah punya revisi yang menunggu approval. Data masih bisa dilihat, tapi tidak bisa diajukan lagi sampai approval selesai.
+  </div>
+  {% elif is_submitted %}
+  <div class="status-banner submitted">
+    Bulan ini sudah disubmit. Perubahan baru tidak akan disimpan langsung, tetapi dikirim ke approval admin.
+  </div>
+  {% elif not has_saved_data %}
+  <div class="status-banner">
+    Bulan ini belum pernah disimpan. Isi versi kosongnya lalu gunakan Simpan atau Submit.
+  </div>
+  {% else %}
+  <div class="status-banner">
+    Bulan ini masih draft. Simpan untuk revisi biasa, atau Submit untuk mengunci dan menyiapkan payroll.
+  </div>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('office.employees_attendance_save') }}" id="attendance-bulk-form">
+    <input type="hidden" name="period" value="{{ period_value }}" />
+    <fieldset style="border:0; padding:0; margin:0;" {% if pending_request %}disabled{% endif %}>
+
+    <div class="card">
+      <div class="editor-head">
+        <div>
+          <h2 style="margin: 0">Editor Absensi</h2>
+          <p class="note" style="margin: 0.25rem 0 0">
+            Total hari setiap karyawan harus sama dengan jumlah hadir + cuti + izin + sakit + absent.
+          </p>
+        </div>
+        <input
+          class="input search-input"
+          type="search"
+          id="attendanceSearch"
+          placeholder="Cari nama karyawan"
+        />
+      </div>
+
+      <div class="field-grid" style="margin-top: 0.9rem;">
+        <div class="form-group">
+          <label class="label" for="days_in_month">Jumlah hari bulan ini</label>
+          <input class="input" type="number" min="1" step="1" id="days_in_month" name="days_in_month" value="{{ days_in_month }}" required />
+        </div>
+        <div class="form-group">
+          <label class="label" for="period_note">Catatan bulan</label>
+          <input class="input" type="text" id="period_note" name="period_note" value="{{ period_note or '' }}" placeholder="Catatan umum absensi bulan ini" />
+        </div>
+      </div>
+    </div>
+
+    <div class="editor-grid" id="attendanceEditorList">
+      {% for row in rows %}
+      <section class="employee-card" data-attendance-card data-search="{{ (row.full_name ~ ' ' ~ (row.nickname or '') ~ ' ' ~ (row.role or ''))|lower }}">
+        <div class="employee-head">
+          <div>
+            <h2>{{ row.full_name }}</h2>
+            <div class="employee-meta">{{ row.nickname or "-" }}{% if row.role %} • {{ row.role }}{% endif %}</div>
+          </div>
+          <div class="employee-meta">
+            {% if row.attendance_id %}
+            Terakhir tersimpan
+            {% else %}
+            Belum pernah disimpan
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="employee-metrics">
+          <div class="metric">
+            <div class="label">Sisa hutang aktif</div>
+            <div class="value">{{ row.loan_remaining_balance|idr }}</div>
+          </div>
+          <div class="metric">
+            <div class="label">Potongan default</div>
+            <div class="value">{{ row.default_loan_deduction|idr }}</div>
+          </div>
+          <div class="metric">
+            <div class="label">Potongan efektif bulan ini</div>
+            <div class="value">{{ row.effective_loan_deduction|idr }}</div>
+          </div>
+        </div>
+
+        <div class="counts-grid">
+          <div class="form-group">
+            <label class="label" for="present_count_{{ row.employee_id }}">Hadir</label>
+            <input class="input" type="number" min="0" step="1" id="present_count_{{ row.employee_id }}" name="present_count_{{ row.employee_id }}" value="{{ row.present_count }}" required data-attendance-input />
+          </div>
+          <div class="form-group">
+            <label class="label" for="cuti_count_{{ row.employee_id }}">Cuti</label>
+            <input class="input" type="number" min="0" step="1" id="cuti_count_{{ row.employee_id }}" name="cuti_count_{{ row.employee_id }}" value="{{ row.cuti_count }}" required data-attendance-input />
+          </div>
+          <div class="form-group">
+            <label class="label" for="izin_count_{{ row.employee_id }}">Izin</label>
+            <input class="input" type="number" min="0" step="1" id="izin_count_{{ row.employee_id }}" name="izin_count_{{ row.employee_id }}" value="{{ row.izin_count }}" required data-attendance-input />
+          </div>
+          <div class="form-group">
+            <label class="label" for="sick_count_{{ row.employee_id }}">Sakit</label>
+            <input class="input" type="number" min="0" step="1" id="sick_count_{{ row.employee_id }}" name="sick_count_{{ row.employee_id }}" value="{{ row.sick_count }}" required data-attendance-input />
+          </div>
+          <div class="form-group">
+            <label class="label" for="absent_count_{{ row.employee_id }}">Absent</label>
+            <input class="input" type="number" min="0" step="1" id="absent_count_{{ row.employee_id }}" name="absent_count_{{ row.employee_id }}" value="{{ row.absent_count }}" required data-attendance-input />
+          </div>
+        </div>
+
+        <div class="field-grid">
+          <div class="form-group">
+            <label class="label" for="loan_deduction_override_{{ row.employee_id }}">Potongan hutang bulan ini</label>
+            <input
+              class="input"
+              type="text"
+              inputmode="decimal"
+              id="loan_deduction_override_{{ row.employee_id }}"
+              name="loan_deduction_override_{{ row.employee_id }}"
+              value="{{ row.loan_deduction_input }}"
+              {% if not row.has_loan %}readonly{% endif %}
+              data-attendance-input
+            />
+            <div class="note" style="margin-top: 0.25rem;">
+              {% if row.has_loan %}
+              Maksimal {{ row.loan_remaining_balance|idr }} untuk bulan ini.
+              {% else %}
+              Tidak ada hutang aktif.
+              {% endif %}
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="label" for="note_{{ row.employee_id }}">Catatan</label>
+            <input class="input" type="text" id="note_{{ row.employee_id }}" name="note_{{ row.employee_id }}" value="{{ row.note or '' }}" placeholder="Catatan absensi atau potongan bulan ini" data-attendance-input />
+          </div>
+        </div>
+      </section>
+      {% endfor %}
+    </div>
+    </fieldset>
+
+    <div class="sticky-bar">
+      <div class="sticky-inner">
+        <div class="sticky-copy">
+          <strong>{{ period_start.strftime('%B %Y') }}</strong>
+          <span id="attendanceDirtyCopy">
+            {% if pending_request %}
+            Menunggu approval sebelum bisa mengajukan revisi baru.
+            {% elif is_submitted %}
+            Bulan sudah disubmit. Perubahan akan dikirim ke approval.
+            {% else %}
+            Draft masih bisa diubah kapan saja sebelum submit.
+            {% endif %}
+          </span>
+        </div>
+        <div class="sticky-actions">
+          {% if pending_request %}
+          <button class="button button-secondary" type="button" disabled>Menunggu approval</button>
+          {% elif is_submitted %}
+          <button class="button" type="submit" name="action" value="request_change" onclick="return confirm('Ajukan perubahan bulan yang sudah disubmit ini ke admin?');">
+            Ajukan perubahan
+          </button>
+          {% else %}
+          <button class="button button-secondary" type="submit" name="action" value="save">Simpan</button>
+          <button class="button" type="submit" name="action" value="submit" onclick="return confirm('Submit absensi bulan ini? Setelah submit, perubahan berikutnya harus lewat approval admin.');">
+            Submit
+          </button>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const searchInput = document.getElementById("attendanceSearch");
+    const cards = Array.from(document.querySelectorAll("[data-attendance-card]"));
+    const dirtyCopy = document.getElementById("attendanceDirtyCopy");
+    const trackedInputs = Array.from(document.querySelectorAll("[data-attendance-input], #days_in_month, #period_note"));
+    const initialValues = new Map(
+      trackedInputs.map((input) => [input.name || input.id, input.value])
+    );
+
+    if (searchInput) {
+      searchInput.addEventListener("input", () => {
+        const keyword = searchInput.value.trim().toLowerCase();
+        cards.forEach((card) => {
+          const haystack = card.dataset.search || "";
+          card.classList.toggle("is-hidden", Boolean(keyword) && !haystack.includes(keyword));
+        });
+      });
+    }
+
+    const updateDirtyCopy = () => {
+      let dirtyCount = 0;
+      trackedInputs.forEach((input) => {
+        const key = input.name || input.id;
+        if ((initialValues.get(key) || "") !== input.value) {
+          dirtyCount += 1;
+        }
+      });
+      if (!dirtyCopy) return;
+      if (dirtyCount === 0) {
+        dirtyCopy.textContent = "{{ 'Menunggu approval sebelum bisa mengajukan revisi baru.' if pending_request else ('Bulan sudah disubmit. Perubahan akan dikirim ke approval.' if is_submitted else 'Draft masih bisa diubah kapan saja sebelum submit.') }}";
+      } else {
+        dirtyCopy.textContent = `${dirtyCount} perubahan belum dikirim.`;
+      }
+    };
+
+    trackedInputs.forEach((input) => {
+      input.addEventListener("input", updateDirtyCopy);
+      input.addEventListener("change", updateDirtyCopy);
+    });
+  })();
+</script>
+{% endblock %}

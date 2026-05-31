@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+{% block title %}Tambah User{% endblock %}
+{% block content %}
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+
+  .user-form-page {
+    --ink: #0f172a;
+    --muted: #5b6774;
+    --peach: #ffb87a;
+    --moss: #1f7a5d;
+    --card: #ffffff;
+    --line: rgba(15, 23, 42, 0.12);
+    --shadow: 0 16px 32px rgba(15, 23, 42, 0.1);
+    --font-sans: "Space Grotesk", sans-serif;
+    --font-display: "Fraunces", serif;
+    position: relative;
+    padding: 1.4rem;
+    border-radius: 28px;
+    background: radial-gradient(circle at top right, #fff5e8, #f4f2ec 60%, #eef5f1);
+    overflow: hidden;
+    font-family: var(--font-sans);
+  }
+
+  .user-form-page::before {
+    content: "";
+    position: absolute;
+    inset: -140px auto auto -120px;
+    width: 260px;
+    height: 260px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ffe1c2 0%, transparent 70%);
+    opacity: 0.7;
+  }
+
+  .user-form-page > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .user-form-hero {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.2rem;
+  }
+
+  .eyebrow {
+    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .user-form-hero h1 {
+    margin: 0.2rem 0 0.4rem 0;
+    font-family: var(--font-display);
+    font-size: 2rem;
+    color: var(--ink);
+  }
+
+  .user-form-hero p {
+    margin: 0;
+    color: var(--muted);
+    max-width: 540px;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .hero-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    text-decoration: none;
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  .form-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    gap: 1rem;
+  }
+
+  .form-card,
+  .tips-card {
+    background: var(--card);
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    padding: 1rem 1.2rem;
+  }
+
+  .form-card h2 {
+    margin: 0 0 0.6rem 0;
+    font-size: 1.2rem;
+    font-family: var(--font-display);
+    color: var(--ink);
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.7rem;
+  }
+
+  .form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .button {
+    border-radius: 999px;
+  }
+
+  .tips-card h3 {
+    margin: 0 0 0.6rem 0;
+    font-size: 1rem;
+    color: var(--ink);
+  }
+
+  .tips-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .tip {
+    padding: 0.6rem 0.75rem;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.7);
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+
+  .tip strong {
+    display: block;
+    color: var(--ink);
+    font-weight: 600;
+    margin-bottom: 0.2rem;
+  }
+
+  @media (max-width: 900px) {
+    .form-shell {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<div class="user-form-page">
+  <div class="user-form-hero">
+    <div>
+      <div class="eyebrow">Admin / Users</div>
+      <h1>Tambah User</h1>
+      <p>
+        Buat akun baru untuk tim. Atur peran dan status aktif supaya aksesnya
+        sesuai kebutuhan.
+      </p>
+    </div>
+    <div class="hero-actions">
+      <a class="hero-link" href="{{ url_for('admin.user_dashboards') }}">
+        Kembali ke daftar
+      </a>
+    </div>
+  </div>
+
+  <div class="form-shell">
+    <div class="form-card">
+      <h2>Data user</h2>
+      <form method="post" action="{{ url_for('admin.create_user') }}">
+        <div class="form-group">
+          <label class="label" for="username">Username*</label>
+          <input class="input" type="text" id="username" name="username" required />
+        </div>
+        <div class="form-group">
+          <label class="label" for="name">Nama lengkap*</label>
+          <input class="input" type="text" id="name" name="name" required />
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="label" for="role">Role</label>
+            <select class="input" id="role" name="role">
+              <option value="staff" selected>Staff</option>
+              <option value="admin">Admin</option>
+              <option value="cashier">Cashier</option>
+              <option value="user">User</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="label" for="is_active">Status</label>
+            <select class="input" id="is_active" name="is_active">
+              <option value="true" selected>Aktif</option>
+              <option value="false">Nonaktif</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="label" for="pass">Password*</label>
+            <input class="input" type="password" id="pass" name="pass" required />
+          </div>
+          <div class="form-group">
+            <label class="label" for="pass2">Konfirmasi password*</label>
+            <input
+              class="input"
+              type="password"
+              id="pass2"
+              name="pass2"
+              required
+            />
+          </div>
+        </div>
+        <div class="form-actions">
+          <a class="button button-secondary" href="{{ url_for('admin.user_dashboards') }}">
+            Batal
+          </a>
+          <button class="button" type="submit">Simpan user</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="tips-card">
+      <h3>Catatan akses</h3>
+      <ul class="tips-list">
+        <li class="tip">
+          <strong>Admin</strong>
+          Akses penuh untuk approval, laporan, dan pengaturan.
+        </li>
+        <li class="tip">
+          <strong>Staff</strong>
+          Bisa input transaksi dan melihat dashboard.
+        </li>
+        <li class="tip">
+          <strong>Cashier</strong>
+          Fokus pada transaksi kasir dan laporan harian.
+        </li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

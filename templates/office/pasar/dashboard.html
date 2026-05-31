@@ -1,0 +1,247 @@
+{% extends "base.html" %} {% block title %}Dashboard Pasar{% endblock %} {%
+block content %}
+<style>
+  .filters-card {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-end;
+    flex-wrap: wrap;
+  }
+  .chart-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 0.85rem 1rem;
+    background: #ffffff;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+    margin-bottom: 0.75rem;
+  }
+  .chart-wrap {
+    position: relative;
+    border-radius: 12px;
+    padding: 0.75rem;
+    background: linear-gradient(135deg, #ffffff, #f8fafc);
+    border: 1px solid #e2e8f0;
+  }
+  .chart-svg {
+    display: block;
+    width: 100%;
+    height: 200px;
+  }
+  .chart-line {
+    fill: none;
+    stroke: #0f172a;
+    stroke-width: 2.5;
+  }
+  .chart-area {
+    fill: rgba(15, 23, 42, 0.12);
+  }
+  .chart-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #6b7280;
+    font-size: 0.9rem;
+    text-align: center;
+    padding: 1rem;
+  }
+  .chart-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    color: #64748b;
+    margin-top: 0.4rem;
+  }
+</style>
+<div class="container">
+  <h1>Dashboard Belanja Pasar</h1>
+
+  <div class="layout-two-col" style="margin-top: 0.75rem">
+    <!-- LEFT: Budget summary + recent -->
+    <div class="left-col">
+      <div class="card" style="margin-bottom: 0.75rem">
+        <h2>Ringkasan Dompet</h2>
+
+        {% if office_balance is not none %}
+        <div class="summary">
+          <div class="summary-row">
+            <span>Saldo Dompet Office</span>
+            <span>{{ office_balance|idr }}</span>
+          </div>
+        </div>
+        {% else %}
+        <p style="font-size: 0.9rem">
+          Dompet Office belum terdaftar. Tambahkan dompet terlebih dahulu.
+        </p>
+        {% endif %}
+      </div>
+
+      <div class="chart-card">
+        <h2>Tren belanja</h2>
+        <div class="chart-wrap">
+          <svg class="chart-svg" viewBox="0 0 600 200" preserveAspectRatio="none">
+            <path class="chart-area" id="spendArea" d=""></path>
+            <polyline class="chart-line" id="spendLine" points=""></polyline>
+          </svg>
+          <div class="chart-empty" id="spendEmpty">Belum ada data untuk grafik.</div>
+        </div>
+        <div class="chart-labels">
+          <span id="spendStart">-</span>
+          <span id="spendEnd">-</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Belanja Pasar Terakhir</h2>
+        <form class="filters-card" method="get" style="margin-bottom:0.6rem;">
+          <div>
+            <label class="label" for="start">Mulai</label>
+            <input class="input" type="date" id="start" name="start" value="{{ start_date }}" />
+          </div>
+          <div>
+            <label class="label" for="end">Sampai</label>
+            <input class="input" type="date" id="end" name="end" value="{{ end_date }}" />
+          </div>
+          <div style="align-self:flex-end;">
+            <button class="button button-secondary" type="submit">Terapkan</button>
+          </div>
+        </form>
+        {% if recent %}
+        <table class="table table-compact">
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Total</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in recent %}
+            <tr>
+              <td>{{ row.date|ddmmyyyy }}</td>
+              <td>{{ row.total|idr }}</td>
+              <td style="text-align: right">
+                <a
+                  href="{{ url_for('office.pasar_day', date=row.date.isoformat()) }}"
+                  class="link-small"
+                >
+                  Lihat detail
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <p style="font-size: 0.9rem">Belum ada data belanja pasar.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- RIGHT: Quick actions -->
+    <div class="right-col">
+      <div class="card" style="margin-bottom: 0.75rem">
+        <h2>Aksi Cepat</h2>
+        <p style="font-size: 0.9rem; color: #6b7280">
+          Pilih fungsi untuk belanja pasar:
+        </p>
+        <div style="display: flex; flex-direction: column; gap: 0.4rem">
+          <a href="{{ url_for('office.pasar_input') }}" class="button">
+            Input manual di halaman
+          </a>
+          <a
+            href="{{ url_for('office.pasar_upload') }}"
+            class="button button-secondary"
+          >
+            Upload dari file Excel
+          </a>
+          <a
+            href="{{ url_for('office.pasar_budget_new') }}"
+            class="button button-secondary"
+          >
+            Buat budget cycle baru
+          </a>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Lihat Belanja per Tanggal</h2>
+        <form method="get" action="{{ url_for('office.pasar_day') }}">
+          <div class="form-group">
+            <label class="label" for="view_date">Tanggal</label>
+            <input
+              class="input"
+              type="date"
+              id="view_date"
+              name="date"
+              value="{{ today }}"
+            />
+          </div>
+          <div style="text-align: right">
+            <button type="submit" class="button">Lihat</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card" style="margin-top: 0.75rem">
+        <h2>Cari berdasarkan barang</h2>
+        <p style="font-size: 0.85rem; color: #6b7280">
+          Fitur ini nanti akan menampilkan tren harga per item (coming soon).
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const raw = {{ chart_daily|tojson }};
+    const data = (raw || []).slice().sort((a, b) => {
+      return new Date(a.date) - new Date(b.date);
+    });
+    const line = document.getElementById("spendLine");
+    const area = document.getElementById("spendArea");
+    const empty = document.getElementById("spendEmpty");
+    const labelStart = document.getElementById("spendStart");
+    const labelEnd = document.getElementById("spendEnd");
+
+    if (!data || data.length === 0) {
+      line.style.display = "none";
+      area.style.display = "none";
+      return;
+    }
+
+    const width = 600;
+    const height = 200;
+    const pad = 16;
+    const values = data.map((row) => row.total);
+    const minValue = Math.min(...values);
+    const maxValue = Math.max(...values);
+    const range = maxValue - minValue || 1;
+    const stepX = (width - pad * 2) / (data.length - 1 || 1);
+
+    const points = data.map((row, idx) => {
+      const x = pad + idx * stepX;
+      const y = pad + (height - pad * 2) * (1 - (row.total - minValue) / range);
+      return `${x.toFixed(2)},${y.toFixed(2)}`;
+    });
+
+    line.setAttribute("points", points.join(" "));
+
+    const lastX = pad + stepX * (data.length - 1);
+    const baseY = height - pad;
+    const areaPath =
+      `M${points[0].replace(",", " ")} ` +
+      points.slice(1).map((pt) => `L${pt.replace(",", " ")}`).join(" ") +
+      ` L${lastX.toFixed(2)} ${baseY.toFixed(2)} L${pad} ${baseY.toFixed(2)} Z`;
+    area.setAttribute("d", areaPath);
+
+    empty.style.display = "none";
+    labelStart.textContent = data[0].date;
+    labelEnd.textContent = data[data.length - 1].date;
+  })();
+</script>
+{% endblock %}

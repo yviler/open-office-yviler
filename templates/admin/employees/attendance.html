@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block title %}Absensi Bulanan{% endblock %}
+{% block content %}
+<style>
+  .table-wrap {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  .cell-right {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .inline-form {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .form-controls {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 0.75rem;
+  }
+  .input-small {
+    max-width: 90px;
+  }
+</style>
+
+<div class="container">
+  <div style="margin-bottom: 0.75rem">
+    <p class="note" style="margin: 0">Admin / Karyawan</p>
+    <h1 style="margin: 0.1rem 0 0.3rem">Absensi Bulanan</h1>
+    <p class="subhead" style="margin: 0">
+      Rekap hadir, cuti, izin, sakit, dan absent per bulan.
+    </p>
+  </div>
+
+  <div class="card" style="margin-bottom: 0.75rem">
+    <div class="form-controls">
+      <form class="inline-form" method="get" action="{{ url_for('admin.employees_attendance') }}">
+        <label class="label" for="period_select">Bulan</label>
+        <input
+          class="input"
+          type="month"
+          id="period_select"
+          name="period"
+          value="{{ period_value }}"
+        />
+        <button class="button button-secondary" type="submit">Lihat</button>
+      </form>
+
+      <form class="inline-form" method="post" action="{{ url_for('admin.employees_attendance_refresh') }}">
+        <label class="label" for="period_refresh">Buat bulan baru</label>
+        <input
+          class="input"
+          type="month"
+          id="period_refresh"
+          name="period"
+          value="{{ next_period_value }}"
+        />
+        <button class="button" type="submit">Refresh</button>
+      </form>
+    </div>
+    {% if not period_ready %}
+    <p class="note" style="margin: 0">
+      Data absensi belum dibuat untuk bulan ini. Klik Refresh untuk membuat daftar baru.
+    </p>
+    {% endif %}
+  </div>
+
+  <div class="card" style="margin-bottom: 0.75rem">
+    <h2>Jumlah Hari Bulan Ini</h2>
+    <form class="inline-form" method="post" action="{{ url_for('admin.employees_attendance_period') }}">
+      <input type="hidden" name="period" value="{{ period_value }}" />
+      <label class="label" for="days_in_month">Total hari</label>
+      <input
+        class="input input-small"
+        type="number"
+        min="1"
+        step="1"
+        id="days_in_month"
+        name="days_in_month"
+        value="{{ days_in_month }}"
+        required
+      />
+      <input
+        class="input"
+        type="text"
+        name="note"
+        placeholder="Catatan (opsional)"
+        value="{{ period_note }}"
+      />
+      <button class="button" type="submit">Simpan</button>
+    </form>
+    <p class="note" style="margin: 0.35rem 0 0">
+      Total hari harus sama dengan jumlah hadir + cuti + izin + sakit + absent.
+    </p>
+  </div>
+
+  <div class="table-wrap">
+    {% if rows %}
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Nama</th>
+          <th>Peran</th>
+          <th class="cell-right">Hadir</th>
+          <th class="cell-right">Cuti</th>
+          <th class="cell-right">Izin</th>
+          <th class="cell-right">Sakit</th>
+          <th class="cell-right">Absent</th>
+          <th>Catatan</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>
+            <strong>{{ row.full_name }}</strong>
+            <div class="note" style="font-size: 0.8rem">{{ row.nickname or "-" }}</div>
+          </td>
+          <td>{{ row.role or "-" }}</td>
+          <td class="cell-right">
+            <input
+              class="input input-small"
+              type="number"
+              min="0"
+              step="1"
+              name="present_count"
+              form="attendance-form-{{ row.employee_id }}"
+              value="{{ row.present_count or 0 }}"
+              required
+            />
+          </td>
+          <td class="cell-right">
+            <input
+              class="input input-small"
+              type="number"
+              min="0"
+              step="1"
+              name="cuti_count"
+              form="attendance-form-{{ row.employee_id }}"
+              value="{{ row.cuti_count or 0 }}"
+              required
+            />
+          </td>
+          <td class="cell-right">
+            <input
+              class="input input-small"
+              type="number"
+              min="0"
+              step="1"
+              name="izin_count"
+              form="attendance-form-{{ row.employee_id }}"
+              value="{{ row.izin_count or 0 }}"
+              required
+            />
+          </td>
+          <td class="cell-right">
+            <input
+              class="input input-small"
+              type="number"
+              min="0"
+              step="1"
+              name="sick_count"
+              form="attendance-form-{{ row.employee_id }}"
+              value="{{ row.sick_count or 0 }}"
+              required
+            />
+          </td>
+          <td class="cell-right">
+            <input
+              class="input input-small"
+              type="number"
+              min="0"
+              step="1"
+              name="absent_count"
+              form="attendance-form-{{ row.employee_id }}"
+              value="{{ row.absent_count or 0 }}"
+              required
+            />
+          </td>
+          <td>
+            <input
+              class="input"
+              type="text"
+              name="note"
+              form="attendance-form-{{ row.employee_id }}"
+              value="{{ row.note or '' }}"
+            />
+          </td>
+          <td class="cell-right">
+            <form
+              id="attendance-form-{{ row.employee_id }}"
+              method="post"
+              action="{{ url_for('admin.employees_attendance_update', employee_id=row.employee_id) }}"
+            >
+              <input type="hidden" name="period" value="{{ period_value }}" />
+              <button class="button button-secondary" type="submit">Simpan</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="card">
+      <h2>Belum ada karyawan</h2>
+      <p style="color:#6b7280;">Tambahkan karyawan terlebih dahulu.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

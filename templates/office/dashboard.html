@@ -1,0 +1,254 @@
+{% extends "base.html" %} {% block title %}Dashboard Office{% endblock %} {%
+block content %}
+<style>
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.8rem;
+    margin: 0.75rem 0 1rem;
+  }
+  .summary-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.75rem 0.9rem;
+    background: #f8fafc;
+  }
+  .summary-card h3 {
+    margin: 0 0 0.35rem;
+    font-size: 1rem;
+  }
+  .summary-card .value {
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+  .summary-card .note {
+    margin: 0.25rem 0 0;
+    color: #6b7280;
+    font-size: 0.9rem;
+  }
+  .summary-card .meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: #6b7280;
+    margin-top: 0.35rem;
+  }
+  .summary-card .meta span {
+    font-weight: 600;
+    color: #111827;
+  }
+  .summary-card .summary-link {
+    display: inline-block;
+    margin-top: 0.45rem;
+    font-size: 0.85rem;
+    color: #2563eb;
+    text-decoration: none;
+  }
+  .summary-card .summary-link:hover {
+    text-decoration: underline;
+  }
+  .module-list {
+    display: grid;
+    gap: 0.6rem;
+  }
+  .module-item {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.75rem;
+    background: #fff;
+  }
+  .module-item h3 {
+    margin: 0 0 0.2rem;
+    font-size: 1rem;
+  }
+  .module-item p {
+    margin: 0;
+    color: #6b7280;
+    font-size: 0.9rem;
+  }
+</style>
+
+<div class="container">
+  <div style="margin-bottom: 0.75rem">
+    <p class="note" style="margin: 0">Office</p>
+    <h1 style="margin: 0.1rem 0 0.3rem">Dashboard Office</h1>
+    <p class="subhead" style="margin: 0">
+      Pantau pasar, dompet office, tagihan, vendor, dan karyawan/gaji dalam satu
+      layar.
+    </p>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <h3>Saldo Dompet Office</h3>
+      <div class="value">{{ remaining_budget|idr }}</div>
+      {% if latest_cycle %}
+      <div class="note">
+        Periode {{ latest_cycle.start_date|ddmmyyyy }} &ndash; {{
+        latest_cycle.end_date|ddmmyyyy }}
+      </div>
+      {% else %} {% endif %}
+    </div>
+    <div class="summary-card">
+      <h3>Belanja Pasar Terakhir</h3>
+      {% if last_pasar %}
+      <div class="value">{{ last_pasar.total|idr }}</div>
+      <div class="note">Tanggal {{ last_pasar.date|ddmmyyyy }}</div>
+      {% else %}
+      <div class="note">Belum ada data belanja.</div>
+      {% endif %}
+      <a class="summary-link" href="{{ url_for('office.pasar_dashboard') }}">
+        Lihat ringkasan pasar
+      </a>
+    </div>
+    <div class="summary-card">
+      <h3>Tagihan</h3>
+      <div class="value">{{ open_bills }}</div>
+      <div class="note">Tagihan unpaid + partial</div>
+      <div class="meta">
+        <div>Total belum lunas</div>
+        <span>{{ total_unpaid|idr }}</span>
+      </div>
+      <a class="summary-link" href="{{ url_for('office.bills_index') }}">
+        Buka tagihan
+      </a>
+    </div>
+    <div class="summary-card">
+      <h3>Karyawan & Gaji</h3>
+      <div class="value">{{ active_employees }}</div>
+      <div class="note">Karyawan aktif</div>
+      <div class="meta">
+        <div>Pinjaman aktif</div>
+        <span>{{ active_loans }}</span>
+      </div>
+      {% if current_user.role in ["admin", "viewer"] %}
+      {% if latest_payroll %}
+      <div class="note" style="margin-top: 0.4rem">
+        Payroll terakhir {{ latest_payroll.run_date|ddmmyyyy }}
+      </div>
+      {% else %}
+      <div class="note" style="margin-top: 0.4rem">
+        Payroll belum dijalankan.
+      </div>
+      {% endif %}
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="layout-two-col" style="margin-top: 0.5rem">
+    <div class="left-col">
+      <div class="card">
+        <h2>Modul Office</h2>
+        <div class="module-list">
+          <div class="module-item">
+            <h3>Belanja Pasar</h3>
+            <p>
+              Input / upload pasar, lihat ringkasan per hari, terhubung ke
+              Dompet Office.
+            </p>
+            <div
+              style="
+                margin-top: 0.4rem;
+                display: flex;
+                gap: 0.4rem;
+                flex-wrap: wrap;
+              "
+            >
+              <a href="{{ url_for('office.pasar_dashboard') }}" class="button"
+                >Dashboard Pasar</a
+              >
+              <a
+                href="{{ url_for('office.pasar_input') }}"
+                class="button button-secondary"
+                >Input</a
+              >
+              <a
+                href="{{ url_for('office.pasar_upload') }}"
+                class="button button-secondary"
+                >Upload Excel</a
+              >
+            </div>
+          </div>
+          <div class="module-item">
+            <h3>Tagihan</h3>
+            <p>Catat tagihan, status bayar, dan dompet pembayaran.</p>
+            <a
+              class="button button-secondary"
+              href="{{ url_for('office.bills_index') }}"
+              >Buka tagihan</a
+            >
+          </div>
+          <div class="module-item">
+            <h3>Vendor</h3>
+            <p>
+              Direktori vendor + barang yang disuplai, terhubung ke tagihan.
+            </p>
+            <a
+              class="button button-secondary"
+              href="{{ url_for('office.vendors_dashboard')}}"
+              >Kelola vendor</a
+            >
+          </div>
+          <div class="module-item">
+            <h3>Stock & Expenditure</h3>
+            <p>Ringkasan stok vendor, pemakaian POS, dan backlog.</p>
+            <a
+              class="button button-secondary"
+              href="{{ url_for('office.stock_dashboard') }}"
+              >Buka stock</a
+            >
+          </div>
+          <div class="module-item">
+            <h3>Karyawan & Gaji</h3>
+            <p>Absensi, gaji per periode, dan cicilan pinjaman karyawan.</p>
+            <a
+              class="button button-secondary"
+              href="{{ url_for('office.employees_dashboard') }}"
+              >Buka karyawan</a
+            >
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="right-col">
+      <div class="card" style="margin-bottom: 0.75rem">
+        <h2>Catatan Dompet</h2>
+        <p style="font-size: 0.9rem; color: #374151; margin: 0 0 0.35rem">
+          Tim office hanya memakai satu dompet: <strong>Dompet Office</strong>.
+        </p>
+        <ul
+          style="
+            padding-left: 1.1rem;
+            margin: 0;
+            color: #6b7280;
+            font-size: 0.9rem;
+          "
+        >
+          <li>Semua belanja pasar otomatis memakai dompet ini.</li>
+          <li>Reimburse/koreksi saldo dilakukan via admin dompet.</li>
+          <li>Track saldo untuk tahu sisa kas/dompet office.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>Checklist Cepat</h2>
+        <ul
+          style="
+            padding-left: 1.1rem;
+            margin: 0;
+            color: #374151;
+            font-size: 0.95rem;
+          "
+        >
+          <li>Input belanja pasar hari ini.</li>
+          <li>Upload struk atau file Excel jika ada.</li>
+          <li>Tinjau tagihan jatuh tempo (coming soon).</li>
+          <li>Update absensi & gaji (coming soon).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,497 @@
+{% extends "base.html" %}
+{% block title %}Detail Vendor Admin{% endblock %}
+{% block content %}
+<style>
+  .detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .detail-header p {
+    margin: 0;
+    color: #6b7280;
+  }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .summary-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    background: #ffffff;
+  }
+  .summary-card .label {
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+  .summary-card .value {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-top: 0.1rem;
+  }
+  .status-pill {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    background: #f3f4f6;
+    color: #374151;
+  }
+  .status-active { background: #dcfce7; color: #14532d; }
+  .status-inactive { background: #e5e7eb; color: #374151; }
+  .table-wrap {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.6rem;
+  }
+  .action-note {
+    margin: 0.35rem 0 0;
+    color: #6b7280;
+    font-size: 0.85rem;
+  }
+  .price-pill {
+    display: inline-block;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+  .price-pill-high { background: #fee2e2; color: #991b1b; }
+  .price-pill-low { background: #dcfce7; color: #166534; }
+  .price-pill-even { background: #e0f2fe; color: #075985; }
+</style>
+
+<div class="container">
+  <div class="print-only print-header">
+    <p class="title">Detail Vendor</p>
+    <div class="meta">
+      <span>Vendor: {{ vendor.name }}</span>
+      <span>Status: {{ "Aktif" if vendor.is_active else "Nonaktif" }}</span>
+      <span>Total belum lunas: {{ unpaid_total|idr }}</span>
+      <span>Kredit vendor: {{ vendor_credit_total|idr }}</span>
+      <span>Sisa bill jika pakai kredit: {{ payable_after_credit|idr }}</span>
+    </div>
+  </div>
+
+  {% if price_report %}
+  <div class="print-only print-compact" style="margin-bottom: 0.75rem;">
+    <h2 style="margin: 0 0 0.5rem;">Analisis Harga Item</h2>
+    <table class="table table-compact">
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th class="cell-right">Sampel</th>
+          <th class="cell-right">Harga sekarang</th>
+          <th class="cell-right">Rata-rata</th>
+          <th class="cell-right">Median</th>
+          <th>Perubahan</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in price_report %}
+        <tr>
+          <td>{{ row.item_name }}{% if row.unit %} ({{ row.unit }}){% endif %}</td>
+          <td class="cell-right">{{ row.sample_size }}</td>
+          <td class="cell-right">{{ row.current_price|idr }}</td>
+          <td class="cell-right">{{ row.mean_price|idr }}</td>
+          <td class="cell-right">{{ row.median_price|idr }}</td>
+          <td>{{ row.latest_change_label|capitalize }}</td>
+          <td>{{ row.usual_label|capitalize }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <div class="detail-header">
+    <div>
+      <h1>Detail Vendor (Admin)</h1>
+      <p>{{ vendor.name }}</p>
+    </div>
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      <button class="button button-secondary" type="button" onclick="window.print()">
+        Cetak
+      </button>
+      <a class="button button-secondary" href="{{ url_for('admin.vendors_dashboard') }}">
+        Kembali
+      </a>
+      <a class="button button-secondary" href="{{ url_for('admin.vendors_transactions_detail', vendor_id=vendor.vendor_id) }}">
+        Transaksi
+      </a>
+      <a class="button" href="{{ url_for('office.vendor_edit', vendor_id=vendor.vendor_id) }}">
+        Edit vendor
+      </a>
+    </div>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="label">Status</div>
+      <div class="value">
+        <span class="status-pill {{ 'status-active' if vendor.is_active else 'status-inactive' }}">
+          {{ "Aktif" if vendor.is_active else "Nonaktif" }}
+        </span>
+      </div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Total belum lunas</div>
+      <div class="value">Rp {{ unpaid_total|idr }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Kredit vendor</div>
+      <div class="value">Rp {{ vendor_credit_total|idr }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Bayar minimum jika pakai kredit</div>
+      <div class="value">Rp {{ payable_after_credit|idr }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Jumlah item</div>
+      <div class="value">{{ vendor_items|length }}</div>
+    </div>
+  </div>
+
+  <div class="layout-two-col">
+    <div class="left-col">
+      <div class="card" style="margin-bottom: 0.75rem">
+        <h2>Informasi Vendor</h2>
+        <div class="summary-row">
+          <span>Contact person</span>
+          <span>{{ vendor.contact_person or "-" }}</span>
+        </div>
+        <div class="summary-row">
+          <span>Telepon</span>
+          <span>{{ vendor.phone or "-" }}</span>
+        </div>
+        <div class="summary-row">
+          <span>Alamat</span>
+          <span>{{ vendor.address or "-" }}</span>
+        </div>
+        <div class="summary-row">
+          <span>Catatan</span>
+          <span>{{ vendor.note or "-" }}</span>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        {% if vendor_items %}
+        <div style="padding: 0.75rem 1rem; border-bottom: 1px solid #e5e7eb; background: #f8fafc;">
+          <p class="note" style="margin: 0;">
+            Isi <strong>Stock group</strong> untuk menggabungkan item vendor ke kategori stok (mis. Kepiting Jantan).
+          </p>
+        </div>
+        <div style="padding: 0.75rem 1rem; border-bottom: 1px solid #e5e7eb; background: #ffffff;">
+          <form method="post" action="{{ url_for('admin.vendors_items_stock_group_bulk', vendor_id=vendor.vendor_id) }}">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="label" for="match_text">Kata kunci item</label>
+                <input class="input" id="match_text" name="match_text" placeholder="Contoh: Kepiting, Gurame" required />
+              </div>
+              <div class="form-group">
+                <label class="label" for="bulk_stock_group">Stock group</label>
+                <input
+                  class="input"
+                  id="bulk_stock_group"
+                  name="stock_group"
+                  list="stock-groups"
+                  placeholder="Contoh: Kepiting Jantan"
+                  required
+                />
+              </div>
+            </div>
+            <div style="margin-top: 0.5rem; display: flex; justify-content: flex-end;">
+              <button class="button button-secondary" type="submit">Set group massal</button>
+            </div>
+          </form>
+        </div>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Unit</th>
+              <th>Harga default</th>
+              <th>Stock group</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in vendor_items %}
+            <tr>
+              <td>{{ item.name }}</td>
+              <td>{{ item.unit or "-" }}</td>
+              <td>{{ item.default_price|idr if item.default_price is not none else "-" }}</td>
+              <td>
+                <form method="post" action="{{ url_for('admin.vendors_item_stock_group', vendor_item_id=item.vendor_item_id) }}">
+                  <input type="hidden" name="vendor_id" value="{{ vendor.vendor_id }}" />
+                  <input
+                    class="input"
+                    type="text"
+                    name="stock_group"
+                    list="stock-groups"
+                    value="{{ item.stock_group or '' }}"
+                    placeholder="Contoh: Kepiting Jantan"
+                    style="max-width: 180px"
+                  />
+                  <button class="button button-secondary" type="submit">Simpan</button>
+                </form>
+              </td>
+              <td>{{ "Aktif" if item.is_active else "Nonaktif" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="card">
+          <h2>Item vendor belum ada</h2>
+          <p style="color:#6b7280;">
+            Data item akan tampil setelah modul vendor item aktif.
+          </p>
+        </div>
+        {% endif %}
+      </div>
+
+      <datalist id="stock-groups">
+        {% for group in group_names %}
+        <option value="{{ group }}"></option>
+        {% endfor %}
+      </datalist>
+
+      <div class="card" style="margin-top: 0.75rem; margin-bottom: 0.75rem;">
+        <h2>Analisis Harga Item</h2>
+        <p class="action-note">
+          Ringkasan 5 transaksi terakhir per item. Harga sekarang memakai harga default vendor jika ada, kalau tidak pakai harga transaksi terakhir.
+        </p>
+      </div>
+
+      <div class="table-wrap" style="margin-bottom: 0.75rem;">
+        {% if price_report %}
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th class="cell-right">Sampel</th>
+              <th class="cell-right">Harga sekarang</th>
+              <th class="cell-right">Rata-rata</th>
+              <th class="cell-right">Median</th>
+              <th>Perubahan terakhir</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in price_report %}
+            <tr>
+              <td>
+                <strong>{{ row.item_name }}</strong>
+                <div class="note" style="font-size: 0.8rem;">
+                  {{ row.unit or "-" }} •
+                  {{ "harga default" if row.price_source == "default_price" else "harga transaksi terakhir" }}
+                </div>
+              </td>
+              <td class="cell-right">{{ row.sample_size }}</td>
+              <td class="cell-right">{{ row.current_price|idr }}</td>
+              <td class="cell-right">{{ row.mean_price|idr }}</td>
+              <td class="cell-right">{{ row.median_price|idr }}</td>
+              <td>
+                {{ row.latest_change_label|capitalize }}
+                {% if row.latest_order_date %}
+                <div class="note" style="font-size: 0.8rem;">{{ row.latest_order_date|ddmmyyyy }}</div>
+                {% endif %}
+              </td>
+              <td>
+                <span class="price-pill {{ 'price-pill-high' if row.usual_label == 'lebih tinggi' else 'price-pill-low' if row.usual_label == 'lebih rendah' else 'price-pill-even' }}">
+                  {{ row.usual_label|capitalize }}
+                </span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="card">
+          <h2>Belum ada analisis harga</h2>
+          <p style="color:#6b7280;">Data analisis akan muncul setelah ada riwayat order vendor.</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="table-wrap" style="margin-top: 0.75rem;">
+        {% if vendor_orders %}
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Item</th>
+              <th class="cell-right">Qty</th>
+              <th>Unit</th>
+              <th class="cell-right">Harga</th>
+              <th>Catatan</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in vendor_orders %}
+            <tr>
+              <td>{{ row.order_date|ddmmyyyy }}</td>
+              <td>{{ row.item_name }}</td>
+              <td class="cell-right">{{ row.qty }}</td>
+              <td>{{ row.unit or "-" }}</td>
+              <td class="cell-right">{{ row.price|idr }}</td>
+              <td>{{ row.note or "-" }}</td>
+              <td style="text-align: right;">
+                <a class="link-small" href="{{ url_for('office.vendor_order_line_edit', line_id=row.line_id) }}">
+                  Edit
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="card">
+          <h2>Item order belum ada</h2>
+          <p style="color:#6b7280;">Item dari order vendor akan tampil di sini.</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="right-col">
+      <div class="card" style="margin-bottom: 0.75rem">
+        <h2>Bayar Bulk</h2>
+        {% if unpaid_total and unpaid_total > 0 %}
+        <p class="action-note">Total belum lunas: <strong>{{ unpaid_total|idr }}</strong></p>
+        {% if vendor_credit_total > 0 %}
+        <p class="action-note">Kredit vendor tersedia: <strong>{{ vendor_credit_total|idr }}</strong></p>
+        <p class="action-note">Jika kredit dipakai, minimum bayar dari dompet: <strong>{{ payable_after_credit|idr }}</strong></p>
+        {% endif %}
+        <form method="post" action="{{ url_for('admin.vendors_pay_bulk', vendor_id=vendor.vendor_id) }}" onsubmit="return confirm('Proses pembayaran vendor ini? Bill tertua akan diprioritaskan lebih dulu.');">
+          <div class="form-grid" style="margin-top: 0.5rem">
+            <div class="form-group">
+              <label class="label" for="wallet_id">Dompet pembayaran</label>
+              <select class="input" id="wallet_id" name="wallet_id">
+                <option value="">Pilih dompet</option>
+                {% for wallet in wallets %}
+                <option value="{{ wallet.wallet_id }}">{{ wallet.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="label" for="payment_date">Tanggal bayar</label>
+              <input class="input" id="payment_date" name="payment_date" type="date" value="{{ today }}" required />
+            </div>
+            <div class="form-group">
+              <label class="label" for="payment_amount">Jumlah bayar</label>
+              <input class="input" id="payment_amount" name="payment_amount" type="text" inputmode="decimal" data-money="true" value="{{ unpaid_total }}" required />
+            </div>
+          </div>
+          <p class="action-note">Jumlah boleh kurang dari total unpaid. Sistem akan melunasi bill tertua lebih dulu lalu membuat bill berikutnya partial jika dana belum cukup.</p>
+          {% if vendor_credit_total > 0 %}
+          <div style="margin-top:0.35rem;">
+            <label class="label" style="display:flex; align-items:center; gap:0.4rem;">
+              <input type="checkbox" name="use_vendor_credit" checked />
+              Pakai kredit vendor lebih dulu
+            </label>
+          </div>
+          <p class="action-note">Jika dipakai, kredit akan menutup bill tertua lebih dulu. Kelebihan bayar baru menjadi kredit vendor.</p>
+          {% endif %}
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.75rem;">
+            <button class="button" type="submit">Proses pembayaran</button>
+            <button class="button button-secondary" type="submit" form="clear-unpaid-form">Reset order unpaid</button>
+          </div>
+        </form>
+        {% else %}
+        <p class="action-note">Semua tagihan vendor sudah lunas.</p>
+        {% if credit_after_open_bills > 0 %}
+        <p class="action-note">Sisa kredit vendor: <strong>{{ credit_after_open_bills|idr }}</strong></p>
+        {% endif %}
+        <button class="button button-secondary" type="submit" form="clear-unpaid-form">Reset order unpaid</button>
+        {% endif %}
+        <form id="clear-unpaid-form" method="post" action="{{ url_for('admin.vendors_clear_unpaid', vendor_id=vendor.vendor_id) }}" onsubmit="return confirm('Hapus semua order unpaid vendor ini?');"></form>
+      </div>
+
+      <div class="table-wrap" style="margin-bottom: 0.75rem;">
+        {% if unpaid_items %}
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Item</th>
+              <th class="cell-right">Qty</th>
+              <th>Unit</th>
+              <th class="cell-right">Harga</th>
+              <th class="cell-right">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in unpaid_items %}
+            <tr>
+              <td>{{ item.date|ddmmyyyy }}</td>
+              <td>{{ item.item_name }}</td>
+              <td class="cell-right">{{ item.qty }}</td>
+              <td>{{ item.unit or "-" }}</td>
+              <td class="cell-right">{{ item.price|idr }}</td>
+              <td class="cell-right">{{ item.total|idr }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="card">
+          <h2>Item unpaid kosong</h2>
+          <p style="color:#6b7280;">Belum ada item order unpaid.</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="table-wrap">
+        {% if vendor_bills %}
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Deskripsi</th>
+              <th>Jumlah</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for bill in vendor_bills %}
+            <tr>
+              <td>{{ bill.bill_date|ddmmyyyy }}</td>
+              <td>{{ bill.description or ("Bill #" ~ bill.bill_id) }}</td>
+              <td>{{ bill.amount|idr }}</td>
+              <td>{{ bill.status }}</td>
+              <td style="text-align: right">
+                <a class="link-small" href="{{ url_for('admin.bills_detail', bill_id=bill.bill_id) }}">
+                  Detail
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="card">
+          <h2>Belum ada tagihan</h2>
+          <p style="color:#6b7280;">Tagihan vendor akan tampil di sini.</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

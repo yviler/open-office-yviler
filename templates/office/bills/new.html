@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% block title %}Buat Tagihan{% endblock %}
+{% block content %}
+<style>
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 0.75rem;
+  }
+  .hint {
+    margin: 0.2rem 0 0;
+    font-size: 0.8rem;
+    color: #6b7280;
+  }
+  .card-actions {
+    margin-top: 1rem;
+    display: flex;
+    gap: 0.5rem;
+    justify-content: flex-end;
+  }
+  .section-title {
+    margin: 0.25rem 0 0.6rem;
+    font-size: 1rem;
+    color: #374151;
+  }
+  .tips ul {
+    padding-left: 1rem;
+    margin: 0;
+    color: #475569;
+    font-size: 0.9rem;
+  }
+  .tips li {
+    margin-bottom: 0.4rem;
+  }
+  .toggle-section {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.75rem;
+    background: #f8fafc;
+  }
+</style>
+
+<div class="container">
+  <h1>Buat Tagihan</h1>
+  <div class="layout-two-col">
+    <div class="left-col">
+      <div class="card">
+        <form method="post" enctype="multipart/form-data">
+          <div class="section-title">Informasi tagihan</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="label" for="title">Nama tagihan</label>
+              <input class="input" id="title" name="title" type="text" required />
+              <p class="hint">Contoh: Sewa gudang, Listrik kantor.</p>
+            </div>
+            <div class="form-group">
+              <label class="label" for="details">Deskripsi (opsional)</label>
+              <input class="input" id="details" name="details" type="text" />
+            </div>
+            <div class="form-group">
+              <label class="label" for="bill_date">Tanggal tagihan</label>
+              <input class="input" id="bill_date" name="bill_date" type="date" required />
+            </div>
+            <div class="form-group">
+              <label class="label" for="amount">Jumlah</label>
+              <input class="input" id="amount" name="amount" type="text" inputmode="decimal" data-money="true" required />
+            </div>
+            <div class="form-group">
+              <label class="label" for="category_id">Kategori</label>
+              <select class="input" id="category_id" name="category_id">
+                <option value="">Pilih kategori</option>
+                {% for category in categories %}
+                <option value="{{ category.category_id }}">{{ category.name }}</option>
+                {% endfor %}
+              </select>
+              <p class="hint">Opsional. Boleh dikosongkan kalau belum ada kategori.</p>
+            </div>
+            <div class="form-group">
+              <label class="label" for="bill_attachment">Lampiran tagihan (opsional)</label>
+              <input class="file-input" id="bill_attachment" name="bill_attachment" type="file" />
+              <p class="hint">Dukungan file: PNG, JPG, PDF.</p>
+            </div>
+          </div>
+
+          <div class="section-title" style="margin-top:1rem;">Status & pembayaran</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="label" for="payment_state">Status tagihan</label>
+              <select class="input" id="payment_state" name="payment_state">
+                <option value="unpaid">Belum dibayar</option>
+                <option value="paid">Sudah dibayar</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="toggle-section" id="plannedSection">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="label" for="planned_wallet_id">Rencana bayar dari dompet</label>
+                <select class="input" id="planned_wallet_id" name="planned_wallet_id">
+                  <option value="">Pilih dompet</option>
+                  {% for wallet in wallets %}
+                  <option value="{{ wallet.wallet_id }}">{{ wallet.name }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="toggle-section" id="paidSection" style="margin-top:0.75rem; display:none;">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="label" for="payment_amount">Jumlah pembayaran</label>
+                <input class="input" id="payment_amount" name="payment_amount" type="text" inputmode="decimal" data-money="true" />
+                <p class="hint">Boleh diisi sebagian jika belum lunas.</p>
+              </div>
+              <div class="form-group">
+                <label class="label" for="paid_wallet_id">Dompet pembayaran</label>
+                <select class="input" id="paid_wallet_id" name="paid_wallet_id">
+                  <option value="">Pilih dompet</option>
+                  {% for wallet in wallets %}
+                  <option value="{{ wallet.wallet_id }}">{{ wallet.name }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="label" for="payment_date">Tanggal bayar</label>
+                <input class="input" id="payment_date" name="payment_date" type="date" />
+              </div>
+              <div class="form-group" style="display:flex; align-items:center; gap:0.5rem;">
+                <input id="needs_reimburse" name="needs_reimburse" type="checkbox" />
+                <label class="label" for="needs_reimburse" style="margin:0;">Perlu reimburse</label>
+              </div>
+              <div class="form-group" id="reimburseWalletGroup" style="display:none;">
+                <label class="label" for="reimburse_wallet_id">Reimburse dari dompet</label>
+                <select class="input" id="reimburse_wallet_id" name="reimburse_wallet_id">
+                  <option value="">Pilih dompet</option>
+                  {% for wallet in wallets %}
+                  <option value="{{ wallet.wallet_id }}">{{ wallet.name }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-actions">
+            <a class="button button-secondary" href="{{ url_for(bills_blueprint ~ '.bills_index') }}">Batal</a>
+            <button class="button" type="submit">Simpan tagihan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="right-col">
+      <div class="card tips">
+        <h2>Catatan cepat</h2>
+        <ul>
+          <li>Nama tagihan = judul singkat yang mudah dicari.</li>
+          <li>Status hutang butuh dompet rencana bayar.</li>
+          <li>Sudah dibayar: isi jumlah, dompet pembayaran, dan tanggalnya.</li>
+          <li>Perlu reimburse: centang dan pilih dompet sumbernya.</li>
+          <li>Upload bukti tagihan agar mudah dicek ulang.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const state = document.getElementById("payment_state");
+    const plannedSection = document.getElementById("plannedSection");
+    const paidSection = document.getElementById("paidSection");
+    const plannedWallet = document.getElementById("planned_wallet_id");
+    const paidWallet = document.getElementById("paid_wallet_id");
+    const paidAmount = document.getElementById("payment_amount");
+    const paidDate = document.getElementById("payment_date");
+    const needsReimburse = document.getElementById("needs_reimburse");
+    const reimburseGroup = document.getElementById("reimburseWalletGroup");
+    const reimburseWallet = document.getElementById("reimburse_wallet_id");
+    const billAmount = document.getElementById("amount");
+
+    if (!state || !plannedSection || !paidSection) return;
+
+    const sync = () => {
+      const isPaid = state.value === "paid";
+      plannedSection.style.display = isPaid ? "none" : "block";
+      paidSection.style.display = isPaid ? "block" : "none";
+
+      if (plannedWallet) plannedWallet.required = !isPaid;
+      if (paidWallet) paidWallet.required = isPaid;
+      if (paidAmount) paidAmount.required = isPaid;
+      if (paidDate) paidDate.required = isPaid;
+      if (isPaid && paidAmount && billAmount && !paidAmount.value) {
+        paidAmount.value = billAmount.value;
+      }
+      if (!isPaid && needsReimburse) {
+        needsReimburse.checked = false;
+        syncReimburse();
+      }
+    };
+
+    const syncReimburse = () => {
+      const checked = needsReimburse && needsReimburse.checked;
+      if (reimburseGroup) {
+        reimburseGroup.style.display = checked ? "block" : "none";
+      }
+      if (reimburseWallet) {
+        reimburseWallet.required = checked;
+      }
+    };
+
+    state.addEventListener("change", sync);
+    if (needsReimburse) {
+      needsReimburse.addEventListener("change", syncReimburse);
+    }
+    sync();
+    syncReimburse();
+  })();
+</script>
+{% endblock %}

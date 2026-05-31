@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Vendor Admin{% endblock %}
+{% block content %}
+<style>
+  .vendor-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .vendor-header p {
+    margin: 0;
+    color: #6b7280;
+  }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .summary-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    background: #ffffff;
+  }
+  .summary-card .label {
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+  .summary-card .value {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-top: 0.1rem;
+  }
+  .table-wrap {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  .cell-right {
+    text-align: right;
+    white-space: nowrap;
+  }
+</style>
+
+<div class="container">
+  <div class="vendor-header">
+    <div>
+      <h1>Vendor (Admin)</h1>
+      <p>Kelola vendor dan pantau tagihan belum lunas.</p>
+    </div>
+    <div style="display:flex; gap:0.5rem;">
+      <a class="button button-secondary" href="{{ url_for('admin.vendors_transactions') }}">Transaksi</a>
+      <a class="button" href="{{ url_for('office.vendors_new') }}">Tambah vendor</a>
+    </div>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="label">Total vendor</div>
+      <div class="value">{{ total_vendors|default(0) }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Vendor aktif</div>
+      <div class="value">{{ active_vendors|default(0) }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Total belum lunas</div>
+      <div class="value">Rp {{ unpaid_total|idr }}</div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    {% if vendors %}
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Vendor</th>
+          <th>Kontak</th>
+          <th>Status</th>
+          <th class="cell-right">Unpaid</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for vendor in vendors %}
+        <tr>
+          <td>
+            <strong>{{ vendor.name }}</strong>
+            <div class="note" style="font-size: 0.8rem">
+              ID {{ vendor.vendor_id }}
+            </div>
+          </td>
+          <td>
+            <div>{{ vendor.contact_person or "-" }}</div>
+            <div class="note" style="font-size: 0.8rem">
+              {{ vendor.phone or "-" }}
+            </div>
+          </td>
+          <td>{{ "Aktif" if vendor.is_active else "Nonaktif" }}</td>
+          <td class="cell-right">Rp {{ vendor.unpaid_total|idr }}</td>
+          <td style="text-align: right">
+            <a class="link-small" href="{{ url_for('admin.vendors_detail', vendor_id=vendor.vendor_id) }}">
+              Detail
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="card">
+      <h2>Belum ada vendor</h2>
+      <p style="color:#6b7280;">Tambahkan vendor pertama untuk mulai mencatat tagihan.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

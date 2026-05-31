@@ -1,0 +1,284 @@
+{% extends "base.html" %}
+{% block title %}Dompet{% endblock %}
+{% block content %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/admin/wallet.css') }}"
+/>
+
+<div class="print-only print-header">
+  <p class="title">Ringkasan Dompet</p>
+  <div class="meta">
+    <span>Dompet dipilih: {{ wallet.name if wallet else "-" }}</span>
+    <span>Periode: {{ start_date }} s/d {{ end_date }}</span>
+    <span>Total masuk: {{ total_in | idr }}</span>
+    <span>Total keluar: {{ total_out | idr }}</span>
+    <span>Saldo akhir: {{ closing_balance | idr }}</span>
+  </div>
+</div>
+
+<div class="wallet-page">
+  <header class="wallet-header no-print">
+    <div>
+      <p class="note" style="margin:0;">Office / Dompet</p>
+      <h1>Dompet</h1>
+      <p class="subhead">Pantau saldo semua dompet dan riwayat transaksi per dompet.</p>
+    </div>
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      <button class="button button-secondary" type="button" onclick="window.print()">Cetak</button>
+      <a class="button dash-link" href="{{ url_for('office.office_dashboard') }}">Kembali</a>
+    </div>
+  </header>
+
+  <form class="filters-card" method="get" style="margin-bottom:1rem;">
+    <div>
+      <label for="wallet_id">Dompet</label>
+      <select class="input" id="wallet_id" name="wallet_id">
+        {% for w in wallets %}
+        <option value="{{ w.wallet_id }}" {% if w.wallet_id == selected_wallet_id %}selected{% endif %}>
+          {{ w.name }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="start">Mulai</label>
+      <input type="date" id="start" name="start" value="{{ start_date }}" />
+    </div>
+    <div>
+      <label for="end">Sampai</label>
+      <input type="date" id="end" name="end" value="{{ end_date }}" />
+    </div>
+    <div>
+      <button class="button" type="submit">Terapkan</button>
+    </div>
+  </form>
+
+  <div class="wallet-grid">
+    <section class="card balances">
+      <div class="section-title">Ringkasan</div>
+      <p class="note">Klik nama dompet untuk melihat riwayat transaksi.</p>
+      {% if wallets %}
+      <table class="table wallet-table">
+        <thead>
+          <tr>
+            <th>Nama</th>
+            <th>Jenis</th>
+            <th>Saldo</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for w in wallets %}
+          <tr>
+            <td>
+              <a
+                class="wallet-link"
+                href="{{ url_for('office.wallet_dashboard', wallet_id=w.wallet_id, start=start_date, end=end_date) }}"
+                title="Lihat transaksi dompet"
+              >
+                {{ w.name }}
+              </a>
+            </td>
+            <td>{{ w.kind }}</td>
+            <td class="num">
+              {% if w.track_balance %}
+                {{ w.balance | idr }}
+              {% else %}
+                —
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty">Belum ada dompet.</p>
+      {% endif %}
+    </section>
+
+    <section class="card transfer no-print">
+      <div class="section-title">Transfer dompet</div>
+      <p class="note">Transfer antar dompet aktif.</p>
+      <form
+        class="transfer-form"
+        method="post"
+        action="{{ url_for('office.wallet_transfer') }}"
+      >
+        <div class="form-group">
+          <label class="label" for="from_wallet">Dari dompet</label>
+          <select class="input" name="from_wallet" id="from_wallet" required>
+            {% for w in wallets %}
+            <option value="{{ w.wallet_id }}" {% if w.wallet_id == selected_wallet_id %}selected{% endif %}>
+              {{ w.name }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="label" for="to_wallet">Ke dompet</label>
+          <select class="input" name="to_wallet" id="to_wallet" required>
+            {% for w in wallets %}
+            <option value="{{ w.wallet_id }}">{{ w.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="label" for="tx_date">Tanggal</label>
+          <input
+            class="input"
+            type="date"
+            id="tx_date"
+            name="tx_date"
+            value="{{ today }}"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label class="label" for="amount">Jumlah</label>
+          <input
+            class="input"
+            type="text"
+            inputmode="decimal"
+            data-money="true"
+            id="amount"
+            name="amount"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label class="label" for="description">Catatan</label>
+          <input
+            class="input"
+            type="text"
+            id="description"
+            name="description"
+            placeholder="Opsional"
+          />
+        </div>
+        <button class="button" type="submit">Simpan transfer</button>
+      </form>
+    </section>
+  </div>
+
+  <section class="card" style="margin-bottom:1rem;">
+    <div class="section-title">Ringkasan dompet dipilih</div>
+    {% if wallet %}
+    <p class="note">
+      {{ wallet.name }} untuk periode {{ start_date }} s/d {{ end_date }}.
+    </p>
+    <div class="tag-row" style="margin-bottom:0.75rem;">
+      <span class="tag">{{ wallet.kind|capitalize }}</span>
+      <span class="tag">{{ "Aktif" if wallet.is_active else "Nonaktif" }}</span>
+      <span class="tag">
+        {{ "Lacak saldo" if wallet.track_balance else "Tidak lacak saldo" }}
+      </span>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-label">Saldo awal periode</div>
+        <div class="stat-value">
+          {% if wallet.track_balance %}
+            {{ opening_balance | idr }}
+          {% else %}
+            —
+          {% endif %}
+        </div>
+        <p class="hint">
+          {% if wallet.track_balance %}
+            Saldo sebelum {{ start_date }}.
+          {% else %}
+            Dompet ini tidak dilacak otomatis.
+          {% endif %}
+        </p>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total masuk</div>
+        <div class="stat-value positive">{{ total_in | idr }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total keluar</div>
+        <div class="stat-value negative">{{ total_out | idr }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Saldo akhir periode</div>
+        <div class="stat-value {{ 'positive' if closing_balance >= 0 else 'negative' }}">
+          {{ closing_balance | idr }}
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <p class="empty">Dompet tidak ditemukan.</p>
+    {% endif %}
+  </section>
+
+  <div class="split-grid print-compact">
+    {% set incoming_transactions = transactions | selectattr("direction", "equalto", "in") | list %}
+    {% set outgoing_transactions = transactions | selectattr("direction", "equalto", "out") | list %}
+    <section class="card">
+      <div class="section-title">Transaksi masuk {{ wallet.name if wallet else "" }}</div>
+      <p class="note">Total masuk: {{ total_in | idr }}</p>
+      <table class="table wallet-table">
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Dari</th>
+            <th>Jenis</th>
+            <th class="num">Jumlah</th>
+            <th>Catatan</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if incoming_transactions %}
+            {% for tx in incoming_transactions %}
+            <tr>
+              <td>{% if tx.tx_date %}{{ tx.tx_date.strftime("%Y-%m-%d") }}{% else %}-{% endif %}</td>
+              <td>{{ tx.from_wallet_name or "—" }}</td>
+              <td>{{ tx.type }}</td>
+              <td class="num positive">{{ tx.amount | idr }}</td>
+              <td>{{ tx.description or "—" }}</td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="5" class="empty">Belum ada transaksi masuk.</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <div class="section-title">Transaksi keluar {{ wallet.name if wallet else "" }}</div>
+      <p class="note">Total keluar: {{ total_out | idr }}</p>
+      <table class="table wallet-table">
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Ke</th>
+            <th>Jenis</th>
+            <th class="num">Jumlah</th>
+            <th>Catatan</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if outgoing_transactions %}
+            {% for tx in outgoing_transactions %}
+            <tr>
+              <td>{% if tx.tx_date %}{{ tx.tx_date.strftime("%Y-%m-%d") }}{% else %}-{% endif %}</td>
+              <td>{{ tx.to_wallet_name or "—" }}</td>
+              <td>{{ tx.type }}</td>
+              <td class="num negative">-{{ tx.amount | idr }}</td>
+              <td>{{ tx.description or "—" }}</td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="5" class="empty">Belum ada transaksi keluar.</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </section>
+  </div>
+</div>
+{% endblock %}

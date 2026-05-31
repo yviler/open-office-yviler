@@ -1,0 +1,267 @@
+{% extends "base.html" %} {% block title %}Admin Dashboard{% endblock %} {%
+block content %}
+<style>
+  .admin-hero {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .admin-hero .title {
+    font-size: 1.6rem;
+    margin: 0 0 0.35rem 0;
+  }
+
+  .admin-hero .lead {
+    margin: 0;
+    color: #4b5563;
+    max-width: 580px;
+  }
+
+  .pill-row {
+    display: flex;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+    margin-top: 0.75rem;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.65rem;
+    border-radius: 999px;
+    background: #eef2ff;
+    color: #312e81;
+    font-size: 0.85rem;
+    border: 1px solid #e0e7ff;
+  }
+
+  .tile-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.75rem;
+    margin: 0.25rem 0 1rem 0;
+  }
+
+  .tile {
+    display: block;
+    padding: 0.9rem 1rem;
+    border-radius: 10px;
+    border: 1px solid #e5e7eb;
+    background: linear-gradient(135deg, #ffffff, #f8fafc);
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+    color: inherit;
+    text-decoration: none;
+    transition:
+      transform 0.1s ease,
+      box-shadow 0.2s ease,
+      border-color 0.2s ease;
+  }
+
+  .tile:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 40px rgba(15, 23, 42, 0.1);
+    border-color: #cbd5e1;
+  }
+
+  .tile .label {
+    font-size: 0.8rem;
+    color: #6b7280;
+  }
+
+  .tile .value {
+    font-weight: 700;
+    margin-top: 0.2rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: #0f172a;
+  }
+
+  .section-card {
+    margin-top: 1rem;
+  }
+
+  .table tr td:last-child,
+  .table tr th:last-child {
+    text-align: right;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    background: #ecfeff;
+    color: #0ea5e9;
+    border: 1px solid #bae6fd;
+  }
+
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.45rem;
+    border-radius: 8px;
+    background: #f1f5f9;
+    color: #0f172a;
+    font-size: 0.85rem;
+  }
+
+  @media (max-width: 900px) {
+    .admin-hero {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+</style>
+
+<div class="admin-hero">
+  <div>
+    <h1 class="title">Admin Dashboard</h1>
+    <p class="lead">
+      Monitor arus kas kantor, cek belanja pasar, dan akses modul utama lebih
+      cepat.
+    </p>
+  </div>
+  <form method="get" action="{{ url_for('admin.owner_report') }}">
+    <button class="button" type="submit">Ringkasan</button>
+  </form>
+</div>
+
+<div class="tile-grid">
+  <a class="tile" href="{{ url_for('admin.pasar_dashboard') }}">
+    <div class="label">Pasar & Belanja</div>
+    <div class="value">Belanja harian →</div>
+  </a>
+  <a class="tile" href="{{ url_for('admin.wallet_dashboard') }}">
+    <div class="label">Dompet & Transfer</div>
+    <div class="value">Kelola saldo →</div>
+  </a>
+  <a class="tile" href="{{ url_for('admin.cashier_dashboard') }}">
+    <div class="label">Kasir</div>
+    <div class="value">Input & riwayat →</div>
+  </a>
+  <a class="tile" href="{{ url_for('admin.bills_index')}}">
+    <div class="label">Tagihan</div>
+    <div class="value">Kelola tagihan →</div>
+  </a>
+  <a class="tile" href="{{ url_for('admin.vendors_dashboard') }}">
+    <div class="label">Vendors</div>
+    <div class="value">Kelola vendors →</div>
+  </a>
+  <a class="tile" href="{{ url_for('admin.stock_dashboard') }}">
+    <div class="label">Stock</div>
+    <div class="value">Stok & pemakaian →</div>
+  </a>
+  <a class="tile" href="{{ url_for('admin.employees_dashboard') }}">
+    <div class="label">Karyawan</div>
+    <div class="value">Kelola karyawan →</div>
+  </a>
+  <a class="tile" href="{{ url_for('admin.approvals_dashboard') }}">
+    <div class="label">Approval</div>
+    <div class="value">Review perubahan →</div>
+  </a>
+  <a class="tile" href="{{ url_for('admin.cashflow_report') }}">
+    <div class="label">Arus Kas</div>
+    <div class="value">Lihat laporan →</div>
+  </a>
+  <a class="tile" href="{{ url_for('admin.employees_payroll') }}">
+    <div class="label">Payroll</div>
+    <div class="value">Kelola payroll →</div>
+  </a>
+  <a class="tile" href="{{ url_for('admin.user_dashboards')}}">
+    <div class="label">Users & Roles</div>
+    <div class="value">Kelola User →</div>
+  </a>
+</div>
+
+<div class="layout-two-col">
+  <div class="left-col">
+    <div class="card section-card">
+      <h2>Wallet Balances</h2>
+      {% if wallet_balances %}
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Wallet</th>
+            <th>Jenis</th>
+            <th>Saldo</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for w in wallet_balances %}
+          <tr>
+            <td>{{ w.name }}</td>
+            <td>{{ w.kind }}</td>
+            <td>Rp {{ w.balance|idr }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="summary">Belum ada data wallet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="right-col">
+    <div class="card section-card">
+      <h2>Income vs Spending (Bulan ini)</h2>
+      {% if income_spend.income is not none and income_spend.spend is not none
+      %}
+      <p class="summary">{{ income_spend.period }}</p>
+      <div class="summary-row">
+        <span>Pemasukan</span>
+        <span class="badge">Rp {{ income_spend.income|idr }}</span>
+      </div>
+      <div class="summary-row">
+        <span>Pengeluaran</span>
+        <span
+          class="badge"
+          style="background: #fef2f2; color: #991b1b; border-color: #fecaca"
+          >Rp {{ income_spend.spend|idr }}</span
+        >
+      </div>
+      {% else %}
+      <p class="summary">
+        Hook up ke schema public untuk tarik pemasukan/pengeluaran bulan ini.
+      </p>
+      {% endif %}
+    </div>
+
+    <div class="card section-card">
+      <h2>Tagihan Akan Jatuh Tempo</h2>
+      {% if upcoming_bills %}
+      <table class="table table-compact">
+        <thead>
+          <tr>
+            <th>Due</th>
+            <th>Deskripsi</th>
+            <th>Jumlah</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for bill in upcoming_bills %}
+          <tr>
+            <td>{{ bill.due_date|ddmmyyyy }}</td>
+            <td>{{ bill.description or 'Bill #' ~ bill.bill_id }}</td>
+            <td>Rp {{ bill.amount|idr }}</td>
+            <td><span class="status">{{ bill.status }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="summary">Tidak ada tagihan unpaid/partial.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

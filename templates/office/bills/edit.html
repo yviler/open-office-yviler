@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Edit Tagihan{% endblock %}
+{% block content %}
+<style>
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.75rem;
+  }
+  .hint {
+    margin: 0.2rem 0 0;
+    font-size: 0.8rem;
+    color: #6b7280;
+  }
+  .detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .detail-header p {
+    margin: 0;
+    color: #6b7280;
+  }
+</style>
+
+<div class="container">
+  <div class="detail-header" style="margin-bottom: 1rem;">
+    <div>
+      <h1>Edit Tagihan</h1>
+      <p>{{ bill.description or ("Bill #" ~ bill.bill_id) }}</p>
+    </div>
+    <a class="button button-secondary" href="{{ url_for(bills_blueprint ~ '.bills_detail', bill_id=bill.bill_id) }}">
+      Kembali
+    </a>
+  </div>
+
+  <div class="card">
+    <form method="post">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="label" for="description">Nama/deskripsi tagihan</label>
+          <input class="input" id="description" name="description" type="text" value="{{ bill.description or '' }}" />
+        </div>
+        <div class="form-group">
+          <label class="label" for="bill_date">Tanggal tagihan</label>
+          <input class="input" id="bill_date" name="bill_date" type="date" value="{{ bill.bill_date.isoformat() if bill.bill_date else '' }}" required />
+        </div>
+        <div class="form-group">
+          <label class="label" for="amount">Jumlah tagihan</label>
+          <input class="input" id="amount" name="amount" type="text" inputmode="decimal" data-money="true" value="{{ bill.amount }}" required />
+          <p class="hint">Terbayar: Rp {{ paid_total|idr }}, sisa: Rp {{ remaining|idr }}.</p>
+        </div>
+        <div class="form-group">
+          <label class="label" for="category_id">Kategori</label>
+          <select class="input" id="category_id" name="category_id">
+            <option value="">Tanpa kategori</option>
+            {% for category in categories %}
+            <option value="{{ category.category_id }}" {% if bill.category_id == category.category_id %}selected{% endif %}>
+              {{ category.name }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group" style="display:flex; align-items:center; gap:0.5rem;">
+          <input id="cancel_bill" name="cancel_bill" type="checkbox" {% if bill.status == 'cancelled' %}checked disabled{% endif %} />
+          <label class="label" for="cancel_bill" style="margin:0;">Batalkan tagihan</label>
+        </div>
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label class="label" for="request_note">Catatan perubahan (opsional)</label>
+          <input class="input" id="request_note" name="request_note" type="text" />
+        </div>
+      </div>
+      <div style="text-align:right; margin-top:0.75rem;">
+        <button class="button" type="submit">Simpan perubahan</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

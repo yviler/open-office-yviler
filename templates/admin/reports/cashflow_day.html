@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Detail Arus Kas{% endblock %}
+
+{% block content %}
+<style>
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+
+  .summary-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    background: #ffffff;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  }
+
+  .summary-card .label {
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+
+  .summary-card .value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin-top: 0.1rem;
+  }
+
+  .muted {
+    color: #64748b;
+    font-size: 0.9rem;
+    margin: 0;
+  }
+</style>
+
+<div class="container">
+  <div class="card" style="margin-bottom: 0.75rem;">
+    <h1>Detail Arus Kas</h1>
+    <p class="muted">Tanggal {{ target_date|ddmmyyyy }}</p>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="label">Pemasukan (POS)</div>
+      <div class="value">Rp {{ income|idr }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Pengeluaran (Wallet)</div>
+      <div class="value">Rp {{ wallet_total|idr }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Pengeluaran (Kasir)</div>
+      <div class="value">Rp {{ cashier_total|idr }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Selisih</div>
+      <div class="value">Rp {{ net|idr }}</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Pengeluaran Wallet</h2>
+    {% if expenses %}
+    <table class="table table-compact">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Dompet</th>
+          <th>Jenis</th>
+          <th>Catatan</th>
+          <th>Jumlah</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in expenses %}
+        <tr>
+          <td class="cell-muted">{{ row.tx_id }}</td>
+          <td>{{ row.from_wallet_name }}</td>
+          <td class="cell-muted">{{ row.type }}</td>
+          <td>{{ row.description or '-' }}</td>
+          <td class="cell-right">Rp {{ row.amount|idr }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="summary">Tidak ada pengeluaran wallet pada tanggal ini.</p>
+    {% endif %}
+  </div>
+
+  <div class="card" style="margin-top: 0.75rem;">
+    <h2>Pengeluaran Kasir</h2>
+    {% if cashier_expenses %}
+    <table class="table table-compact">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Judul</th>
+          <th>Catatan</th>
+          <th>Penulis</th>
+          <th>Jumlah</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in cashier_expenses %}
+        <tr>
+          <td class="cell-muted">{{ row.line_id }}</td>
+          <td>{{ row.item_name }}</td>
+          <td class="cell-muted">
+            {% if row.is_carryover %}
+              Kekurangan cash kemarin ({{ row.note|replace(carryover_prefix, '') }})
+            {% else %}
+              {{ row.note or '-' }}
+            {% endif %}
+          </td>
+          <td class="cell-muted">{{ row.created_by }}</td>
+          <td class="cell-right">Rp {{ row.amount|idr }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="summary">Tidak ada pengeluaran kasir pada tanggal ini.</p>
+    {% endif %}
+  </div>
+
+  <div style="margin-top: 0.75rem;">
+    <a class="button button-secondary" href="{{ url_for('admin.cashflow_report') }}">
+      Kembali ke laporan
+    </a>
+  </div>
+</div>
+{% endblock %}

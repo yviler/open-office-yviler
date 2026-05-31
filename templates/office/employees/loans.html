@@ -1,0 +1,405 @@
+{% extends "base.html" %}
+{% block title %}Pinjaman Karyawan{% endblock %}
+{% block content %}
+<style>
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .summary-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    background: #ffffff;
+  }
+  .summary-card .label {
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+  .summary-card .value {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-top: 0.1rem;
+  }
+  .table-wrap {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  .cell-right {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.6rem;
+  }
+  .inline-form {
+    display: flex;
+    gap: 0.35rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .status-pill {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    background: #f3f4f6;
+    color: #374151;
+  }
+  .status-pending { background: #fef9c3; color: #854d0e; }
+  .status-active { background: #dcfce7; color: #14532d; }
+  .status-closed { background: #e5e7eb; color: #374151; }
+  .pending-note {
+    margin-top: 0.25rem;
+    font-size: 0.8rem;
+    color: #92400e;
+  }
+  .screen-only { /* visible on screen */ }
+  @media print {
+    @page { size: portrait; }
+    .screen-only { display: none !important; }
+    .loan-print h3 {
+      font-size: 0.9rem;
+      margin: 0 0 0.4rem;
+      padding-bottom: 0.2rem;
+      border-bottom: 1px solid #d1d5db;
+    }
+    .loan-print .table th,
+    .loan-print .table td {
+      font-size: 0.78rem;
+      padding: 0.25rem 0.4rem;
+    }
+    .loan-print .subtotal-row td {
+      background: #f3f4f6;
+      font-weight: 600;
+    }
+    .loan-print .catatan-box {
+      border: 1px solid #9ca3af;
+      border-radius: 6px;
+      min-height: 90px;
+      padding: 0.5rem;
+    }
+  }
+</style>
+
+<div class="container screen-only">
+  <div style="margin-bottom: 0.75rem">
+    <p class="note" style="margin: 0">Office / Karyawan</p>
+    <h1 style="margin: 0.1rem 0 0.3rem">Pinjaman Karyawan</h1>
+    <p class="subhead" style="margin: 0">
+      Ajukan pinjaman dan atur potongan bulanan.
+    </p>
+    <div style="margin-top: 0.5rem; display: flex; gap: 0.4rem; flex-wrap: wrap;">
+      <a class="button button-secondary" href="{{ url_for('office.employees_loans_adjustments') }}">
+        Penyesuaian hutang
+      </a>
+      <button class="button button-secondary" type="button" onclick="window.print()">
+        Cetak hutang
+      </button>
+    </div>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="label">Total hutang aktif</div>
+      <div class="value">{{ summary.active_debt|idr }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Pinjaman aktif</div>
+      <div class="value">{{ summary.active_count }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Pengajuan pending</div>
+      <div class="value">{{ summary.pending_count }}</div>
+    </div>
+  </div>
+
+  <div class="layout-two-col">
+    <div class="left-col">
+      <div class="card" style="margin-bottom: 0.75rem">
+        <h2>Daftar Pinjaman</h2>
+        {% if loans %}
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Karyawan</th>
+                <th>Jumlah</th>
+                <th>Sisa</th>
+                <th>Status</th>
+                <th>Potongan / bulan</th>
+                <th>Catatan</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for loan in loans %}
+              <tr>
+                {% set has_pending = pending_map.get(loan.loan_id) %}
+                {% set can_edit = current_user.role in ["admin", "manager"] %}
+                <td>{{ loan.created_date|ddmmyyyy }}</td>
+                <td>{{ loan.full_name }}</td>
+                <td class="cell-right">{{ loan.principal|idr }}</td>
+                <td class="cell-right">{{ loan.remaining_balance|idr }}</td>
+                <td>
+                  <span class="status-pill status-{{ loan.status }}">
+                    {{ loan.status }}
+                  </span>
+                </td>
+                <td class="cell-right">
+                  <form
+                    class="inline-form"
+                    method="post"
+                    action="{{ url_for('office.employees_loans_monthly', loan_id=loan.loan_id) }}"
+                  >
+                    <input
+                      class="input"
+                      type="text"
+                      inputmode="decimal"
+                      data-money="true"
+                      name="monthly_deduction"
+                      value="{{ loan.monthly_deduction or '' }}"
+                      style="max-width: 140px"
+                      {% if has_pending and not can_edit %}disabled{% endif %}
+                    />
+                    <button class="button button-secondary" type="submit" {% if has_pending and not can_edit %}disabled{% endif %}>
+                      {{ "Simpan" if can_edit else "Ajukan" }}
+                    </button>
+                  </form>
+                  {% if has_pending and not can_edit %}
+                  <div class="pending-note">Menunggu approval admin.</div>
+                  {% endif %}
+                </td>
+                <td>{{ loan.note or "-" }}</td>
+                <td style="text-align: right">
+                  {% if loan.status == "pending" and current_user.role in ["admin", "viewer"] %}
+                  <form method="post" action="{{ url_for('office.employees_loans_approve', loan_id=loan.loan_id) }}">
+                    <button class="button" type="submit">Setujui</button>
+                  </form>
+                  {% elif loan.status == "pending" %}
+                  <span class="note">Menunggu approval</span>
+                  {% else %}
+                  <span class="note">-</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p style="margin: 0; color: #6b7280;">Belum ada pinjaman.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="right-col">
+      <div class="card">
+        <h2>Ajukan Pinjaman</h2>
+        <form method="post" action="{{ url_for('office.employees_loans_request') }}">
+          <div class="form-group">
+            <label class="label" for="employee_id">Karyawan</label>
+            <select class="input" id="employee_id" name="employee_id" required>
+              <option value="">Pilih karyawan</option>
+              {% for emp in employees %}
+              <option value="{{ emp.employee_id }}">{{ emp.full_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="label" for="created_date">Tanggal pinjaman</label>
+              <input
+                class="input"
+                type="date"
+                id="created_date"
+                name="created_date"
+                value="{{ today }}"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label class="label" for="principal">Jumlah*</label>
+              <input class="input" type="text" inputmode="decimal" data-money="true" id="principal" name="principal" required />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="label" for="monthly_deduction">Potongan bulanan</label>
+              <input
+                class="input"
+                type="text"
+                inputmode="decimal"
+                data-money="true"
+                id="monthly_deduction"
+                name="monthly_deduction"
+              />
+            </div>
+            <div class="form-group">
+              <label class="label" for="reason">Alasan</label>
+              <input class="input" type="text" id="reason" name="reason" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="label" for="note">Catatan</label>
+            <textarea class="input" id="note" name="note" rows="3"></textarea>
+          </div>
+          <div style="text-align: right">
+            <button class="button" type="submit">Ajukan pinjaman</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card" style="margin-top: 0.75rem">
+        <h2>Catatan</h2>
+        <ul style="padding-left: 1.1rem; margin: 0; font-size: 0.9rem">
+          <li>Staff dapat mengajukan pinjaman.</li>
+          <li>Admin/manager menyetujui pinjaman.</li>
+          <li>Perubahan potongan bulanan perlu approval admin.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="print-only loan-print" style="padding: 0.5rem 0;">
+
+  <div class="print-header">
+    <p class="title">Laporan Hutang Karyawan</p>
+    <div class="meta">
+      <span>Bulan: {{ period_label }}</span>
+      <span>Dicetak: {{ print_date }}</span>
+    </div>
+  </div>
+
+  {# Section 1: Active loans #}
+  <div style="margin-bottom: 1.5rem">
+    <h3>Hutang Aktif</h3>
+    {% if print_active %}
+    <div class="table-wrap">
+      <table class="table" style="width:100%">
+        <thead>
+          <tr>
+            <th>Karyawan</th>
+            <th style="text-align:right">Jml Pinjaman</th>
+            <th style="text-align:right">Sisa Hutang</th>
+            <th style="text-align:right">Potongan / Bln</th>
+            <th style="text-align:right">Est. Lunas</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for emp in print_active %}
+          {% for loan in emp.loans %}
+          <tr>
+            <td>{% if loop.first %}<strong>{{ emp.full_name }}</strong>{% endif %}</td>
+            <td style="text-align:right">{{ loan.principal|idr }}</td>
+            <td style="text-align:right">{{ loan.remaining_balance|idr }}</td>
+            <td style="text-align:right">{{ loan.monthly_deduction|idr if loan.monthly_deduction else "–" }}</td>
+            <td style="text-align:right">{% if loop.first %}{{ emp.payoff_str }}{% endif %}</td>
+          </tr>
+          {% endfor %}
+          {% if emp.loans|length > 1 %}
+          <tr class="subtotal-row">
+            <td>Total {{ emp.full_name }}</td>
+            <td></td>
+            <td style="text-align:right">{{ emp.total_remaining|idr }}</td>
+            <td style="text-align:right">{{ emp.total_monthly|idr }}</td>
+            <td style="text-align:right">{{ emp.payoff_str }}</td>
+          </tr>
+          {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p style="font-size:0.85rem; color:#6b7280; margin:0">Tidak ada hutang aktif.</p>
+    {% endif %}
+  </div>
+
+  {# Section 2: Pending loan requests #}
+  <div style="margin-bottom: 1.5rem">
+    <h3>Pengajuan Pinjaman Baru (Menunggu Persetujuan)</h3>
+    {% if print_pending %}
+    <div class="table-wrap">
+      <table class="table" style="width:100%">
+        <thead>
+          <tr>
+            <th>Karyawan</th>
+            <th>Tgl Ajuan</th>
+            <th style="text-align:right">Hutang Saat Ini</th>
+            <th style="text-align:right">Pinjaman Diajukan</th>
+            <th style="text-align:right">Total Jika Disetujui</th>
+            <th style="text-align:right">Pot. / Bln (total)</th>
+            <th style="text-align:right">Est. Lunas</th>
+            <th>Alasan</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for loan in print_pending %}
+          <tr>
+            <td>{{ loan.full_name }}</td>
+            <td>{{ loan.created_date|ddmmyyyy }}</td>
+            <td style="text-align:right">{{ loan.current_debt|idr }}</td>
+            <td style="text-align:right">{{ loan.principal|idr }}</td>
+            <td style="text-align:right"><strong>{{ loan.total_debt_if_approved|idr }}</strong></td>
+            <td style="text-align:right">{{ loan.total_monthly_if_approved|idr if loan.total_monthly_if_approved else "–" }}</td>
+            <td style="text-align:right">{{ loan.payoff_str }}</td>
+            <td>{{ loan.reason or "–" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p style="font-size:0.85rem; color:#6b7280; margin:0">Tidak ada pengajuan pinjaman.</p>
+    {% endif %}
+  </div>
+
+  {# Section 3: Monthly deductions #}
+  <div style="margin-bottom: 1.5rem">
+    <h3>Potongan Bulan Ini — {{ period_label }}</h3>
+    {% if print_monthly %}
+    <div class="table-wrap">
+      <table class="table" style="width:100%">
+        <thead>
+          <tr>
+            <th>Karyawan</th>
+            <th style="text-align:right">Sisa Hutang</th>
+            <th style="text-align:right">Potongan Bulan Ini</th>
+            <th style="text-align:right">Sisa Setelah Potongan</th>
+            <th style="text-align:right">Est. Lunas</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in print_monthly %}
+          <tr>
+            <td>{{ row.full_name }}</td>
+            <td style="text-align:right">{{ row.loan_remaining_balance|idr }}</td>
+            <td style="text-align:right">{{ row.effective_loan_deduction|idr }}</td>
+            <td style="text-align:right">{{ row.remaining_after|idr }}</td>
+            <td style="text-align:right">{{ row.payoff_str }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p style="font-size:0.85rem; color:#6b7280; margin:0">Tidak ada potongan hutang bulan ini.</p>
+    {% endif %}
+  </div>
+
+  {# Catatan box #}
+  <div style="margin-top: 1.5rem">
+    <div style="font-size:0.85rem; font-weight:600; margin-bottom:0.35rem">Catatan:</div>
+    <div class="catatan-box"></div>
+  </div>
+
+</div>
+{% endblock %}

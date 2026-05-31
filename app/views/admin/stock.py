@@ -1,0 +1,53 @@
+from app.views.office import stock as office_stock
+from . import admin_bp
+
+admin_bp.add_url_rule(
+    "/stock",
+    view_func=office_stock.stock_dashboard,
+    methods=["GET"],
+)
+admin_bp.add_url_rule(
+    "/stock/group/<path:group_name>",
+    view_func=office_stock.stock_group_analytics,
+    methods=["GET"],
+)
+admin_bp.add_url_rule(
+    "/stock/backlog",
+    view_func=office_stock.stock_backlog,
+    methods=["POST"],
+)
+admin_bp.add_url_rule(
+    "/stock/item",
+    view_func=office_stock.stock_item_save,
+    methods=["POST"],
+)
+admin_bp.add_url_rule(
+    "/stock/mapping",
+    view_func=office_stock.stock_pos_mapping_add,
+    methods=["POST"],
+)
+admin_bp.add_url_rule(
+    "/stock/mapping/bulk",
+    view_func=office_stock.stock_pos_mapping_bulk,
+    methods=["POST"],
+)
+admin_bp.add_url_rule(
+    "/stock/mapping/<int:mapping_id>/delete",
+    view_func=office_stock.stock_pos_mapping_delete,
+    methods=["POST"],
+)
+admin_bp.add_url_rule(
+    "/stock/mapping/<int:mapping_id>/unit",
+    view_func=office_stock.stock_pos_mapping_unit_update,
+    methods=["POST"],
+)
+admin_bp.add_url_rule(
+    "/stock/backlog/<int:backlog_id>/delete",
+    view_func=office_stock.stock_backlog_delete,
+    methods=["POST"],
+)
+admin_bp.add_url_rule(
+    "/stock/item/wizard",
+    view_func=office_stock.stock_item_wizard,
+    methods=["POST"],
+)

@@ -1,0 +1,168 @@
+{% extends "base.html" %} {% block title %}Kelola Dompet{% endblock %} {% block
+content %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/admin/wallet.css') }}"
+/>
+
+<div class="wallet-page">
+  <header class="wallet-header">
+    <div>
+      <h1>Kelola Dompet</h1>
+      <p class="subhead">Aktif/nonaktifkan dompet dan lihat statusnya.</p>
+    </div>
+    <a class="button dash-link" href="{{ url_for('admin.wallet_dashboard') }}"
+      >Kembali ke dompet</a
+    >
+  </header>
+
+  <section class="card">
+    {% if wallets %}
+    <table class="table wallet-table">
+      <thead>
+        <tr>
+          <th>Nama</th>
+          <th>Jenis</th>
+          <th>Lacak saldo</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for w in wallets %}
+        <tr>
+          <td>{{ w.name }}</td>
+          <td>{{ w.kind }}</td>
+          <td>{{ "Ya" if w.track_balance else "Tidak" }}</td>
+          <td>{{ "Aktif" if w.is_active else "Nonaktif" }}</td>
+          <td>
+            <button
+              class="button button-secondary wallet-edit-toggle"
+              type="button"
+              data-target="wallet-detail-{{ w.wallet_id }}"
+            >
+              Kelola
+            </button>
+          </td>
+        </tr>
+        <tr id="wallet-detail-{{ w.wallet_id }}" class="wallet-detail">
+          <td colspan="5">
+            <div class="wallet-detail-card">
+              <h3>{{ w.name }}</h3>
+              <div class="meta">
+                <span>ID: {{ w.wallet_id }}</span>
+                <span>Status: {{ "Aktif" if w.is_active else "Nonaktif" }}</span>
+                <span>{{ "Track saldo" if w.track_balance else "Tidak track" }}</span>
+              </div>
+              <form
+                class="wallet-edit-form"
+                method="post"
+                action="{{ url_for('admin.wallet_update', wallet_id=w.wallet_id) }}"
+              >
+                <div class="form-grid">
+                  <div class="field-stack">
+                    <label class="label" for="name-{{ w.wallet_id }}">Nama dompet</label>
+                    <input
+                      class="input"
+                      type="text"
+                      id="name-{{ w.wallet_id }}name-{{ w.wallet_id }}"
+                      name="name"
+                      value="{{ w.name }}"
+                      required
+                    />
+                    <p class="hint">Mis. Bank BCA, Kas Kecil, OVO.</p>
+                  </div>
+                  <div class="field-stack">
+                    <label class="label" for="kind-{{ w.wallet_id }}">Jenis</label>
+                    <select class="input" id="kind-{{ w.wallet_id }}" name="kind" required>
+                      <option value="">Pilih jenis</option>
+                      <option value="cash" {{ "selected" if w.kind == "cash" else "" }}>Cash</option>
+                      <option value="bank" {{ "selected" if w.kind == "bank" else "" }}>Bank</option>
+                      <option value="virtual" {{ "selected" if w.kind == "virtual" else "" }}>Virtual</option>
+                      <option value="external" {{ "selected" if w.kind == "external" else "" }}>External</option>
+                    </select>
+                    <p class="hint">Dipakai untuk filter dan laporan.</p>
+                  </div>
+                  <div class="field-stack">
+                    <label class="label" for="track_balance-{{ w.wallet_id }}">Lacak saldo?</label>
+                    <label class="inline-checkbox">
+                      <input
+                        type="checkbox"
+                        id="track_balance-{{ w.wallet_id }}"
+                        name="track_balance"
+                        {% if w.track_balance %}checked{% endif %}
+                      />
+                      Hitung saldo dompet ini
+                    </label>
+                    <p class="hint">Nonaktifkan jika saldo diurus pihak luar.</p>
+                  </div>
+                  <div class="field-stack">
+                    <label class="label" for="is_active-{{ w.wallet_id }}">Status</label>
+                    <select class="input" id="is_active-{{ w.wallet_id }}" name="is_active">
+                      <option value="true" {{ "selected" if w.is_active else "" }}>Aktif</option>
+                      <option value="false" {{ "" if w.is_active else "selected" }}>Nonaktif</option>
+                    </select>
+                    <p class="hint">Nonaktifkan untuk hentikan transaksi baru.</p>
+                  </div>
+                  <div class="field-stack" style="grid-column: 1 / -1;">
+                    <label class="label" for="note-{{ w.wallet_id }}">Catatan</label>
+                    <input
+                      class="input"
+                      type="text"
+                      id="note-{{ w.wallet_id }}"
+                      name="note"
+                      value="{{ w.note or '' }}"
+                      placeholder="Mis. no rekening, lokasi kas, pemegang"
+                    />
+                  </div>
+                </div>
+                <div class="card-actions">
+                  <button class="button" type="submit">Simpan perubahan</button>
+                  <a class="button button-secondary" href="{{ url_for('admin.wallet_manage') }}">Batal</a>
+                </div>
+              </form>
+              <div class="card-actions">
+                <form
+                  method="post"
+                  action="{{ url_for('admin.wallet_toggle', wallet_id=w.wallet_id) }}"
+                >
+                  <button class="button button-secondary" type="submit">
+                    {{ "Nonaktifkan" if w.is_active else "Aktifkan" }}
+                  </button>
+                </form>
+                <form
+                  method="post"
+                  action="{{ url_for('admin.wallet_delete', wallet_id=w.wallet_id) }}"
+                >
+                  <button
+                    class="button button-secondary"
+                    type="submit"
+                    name="delete"
+                    style="background:#b91c1c; color:#fff;"
+                  >
+                    Hapus
+                  </button>
+                </form>
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">Belum ada dompet.</p>
+    {% endif %}
+  </section>
+</div>
+<script>
+  document.querySelectorAll(".wallet-edit-toggle").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetId = btn.getAttribute("data-target");
+      const row = document.getElementById(targetId);
+      if (!row) return;
+      row.classList.toggle("open");
+    });
+  });
+</script>
+{% endblock %}

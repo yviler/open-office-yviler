@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Input Order Vendor{% endblock %}
+{% block content %}
+<style>
+  .order-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .order-header p {
+    margin: 0;
+    color: #6b7280;
+  }
+  .table-wrap {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  .cell-center {
+    text-align: center;
+  }
+  .order-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: flex-end;
+    margin-top: 0.75rem;
+  }
+  @media (max-width: 640px) {
+    .order-actions {
+      justify-content: flex-start;
+    }
+  }
+</style>
+
+<div class="container">
+    <div class="order-header">
+      <div>
+        <p class="note" style="margin: 0">Office / Vendor</p>
+        <h1 style="margin: 0.1rem 0 0.3rem">Input Order Vendor</h1>
+        <p class="subhead" style="margin: 0">
+          Gabungkan order vendor per hari untuk menjadi bill unpaid.
+        </p>
+      </div>
+    <a class="button button-secondary" href="{{ url_for('office.vendors_dashboard') }}"
+      >Kembali</a
+    >
+  </div>
+
+  <div class="card">
+    <form method="post" action="{{ url_for('office.vendors_orders') }}">
+      <div class="form-group">
+        <label class="label" for="order_date">Tanggal</label>
+        <input
+          class="input"
+          id="order_date"
+          name="order_date"
+          type="date"
+          value="{{ order_date }}"
+          required
+        />
+      </div>
+      <div class="form-group">
+        <label class="label" for="session_note">Catatan sesi (opsional)</label>
+        <input
+          class="input"
+          id="session_note"
+          name="session_note"
+          type="text"
+          value="{{ session_note or '' }}"
+          placeholder="Mis. Kiriman pagi, sesi kedua"
+        />
+      </div>
+
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Vendor</th>
+              <th>Item</th>
+              <th class="cell-center">Qty</th>
+              <th class="cell-center">Unit</th>
+              <th class="cell-center">Harga</th>
+              <th>Catatan</th>
+            </tr>
+          </thead>
+          <tbody id="orderRows">
+            <tr class="vendor-order-row">
+              <td>
+                <select class="input vendor-select" name="vendor_id[]">
+                  <option value="">Pilih vendor</option>
+                  {% for vendor in vendors %}
+                  <option value="{{ vendor.vendor_id }}">{{ vendor.name }}</option>
+                  {% endfor %}
+                </select>
+              </td>
+              <td>
+                <input class="input item-input" name="item_name[]" type="text" list="vendor-item-suggestions" />
+              </td>
+              <td class="cell-center">
+                <input
+                  class="input qty-input"
+                  name="qty[]"
+                  type="text"
+                  inputmode="decimal"
+                />
+              </td>
+              <td class="cell-center">
+                <input class="input unit-input" name="unit[]" type="text" />
+              </td>
+              <td class="cell-center">
+                <input
+                  class="input price-input"
+                  name="price[]"
+                  type="text"
+                  inputmode="decimal"
+                  data-money="true"
+                />
+              </td>
+              <td>
+                <input class="input note-input" name="note[]" type="text" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="order-actions">
+        <button class="button button-secondary" type="button" id="addRow">
+          Tambah baris
+        </button>
+        <button class="button" type="submit">Simpan sebagai bill unpaid</button>
+      </div>
+      <p style="font-size: 0.85rem; margin: 0.5rem 0 0; color: #6b7280">
+        Setiap vendor akan digabung menjadi satu bill unpaid.
+      </p>
+    </form>
+  </div>
+</div>
+
+<template id="orderRowTemplate">
+  <tr class="vendor-order-row">
+    <td>
+      <select class="input vendor-select" name="vendor_id[]">
+        <option value="">Pilih vendor</option>
+        {% for vendor in vendors %}
+        <option value="{{ vendor.vendor_id }}">{{ vendor.name }}</option>
+        {% endfor %}
+      </select>
+    </td>
+    <td>
+      <input class="input item-input" name="item_name[]" type="text" list="vendor-item-suggestions" />
+    </td>
+    <td class="cell-center">
+      <input class="input qty-input" name="qty[]" type="text" inputmode="decimal" />
+    </td>
+    <td class="cell-center">
+      <input class="input unit-input" name="unit[]" type="text" />
+    </td>
+    <td class="cell-center">
+      <input class="input price-input" name="price[]" type="text" inputmode="decimal" data-money="true" />
+    </td>
+    <td>
+      <input class="input note-input" name="note[]" type="text" />
+    </td>
+  </tr>
+</template>
+
+<datalist id="vendor-item-suggestions"></datalist>
+<script src="{{ url_for('static', filename='js/vendor-orders.js') }}"></script>
+{% endblock %}

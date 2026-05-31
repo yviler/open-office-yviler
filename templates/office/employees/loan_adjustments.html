@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+{% block title %}Penyesuaian Hutang Karyawan{% endblock %}
+{% block content %}
+<style>
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 0.75rem;
+  }
+  .search-input {
+    min-width: 260px;
+    max-width: 360px;
+  }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .summary-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    background: #ffffff;
+  }
+  .summary-card .label {
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+  .summary-card .value {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-top: 0.1rem;
+  }
+  .loan-list {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .loan-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 0.95rem 1rem;
+    background: #ffffff;
+  }
+  .loan-card.is-hidden {
+    display: none;
+  }
+  .loan-card.is-pending {
+    border-color: #fbbf24;
+    background: #fffbeb;
+  }
+  .loan-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.75rem;
+  }
+  .loan-head h2 {
+    margin: 0;
+  }
+  .loan-meta {
+    margin-top: 0.2rem;
+    color: #64748b;
+    font-size: 0.85rem;
+  }
+  .loan-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+  .metric {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.75rem 0.85rem;
+    background: #f8fafc;
+  }
+  .metric .label {
+    font-size: 0.8rem;
+    color: #64748b;
+  }
+  .metric .value {
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin-top: 0.1rem;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.65rem;
+    align-items: end;
+  }
+  .adjust-note {
+    margin-top: 0.4rem;
+    color: #64748b;
+    font-size: 0.84rem;
+  }
+  .status-pill {
+    display: inline-block;
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    background: #fef3c7;
+    color: #92400e;
+  }
+</style>
+
+<div class="container">
+  <div style="margin-bottom: 0.75rem">
+    <p class="note" style="margin: 0">Office / Karyawan</p>
+    <h1 style="margin: 0.1rem 0 0.3rem">Penyesuaian Hutang</h1>
+    <p class="subhead" style="margin: 0">
+      Ajukan perubahan sisa hutang lama tanpa lewat potongan bulanan payroll.
+    </p>
+  </div>
+
+  <div class="toolbar">
+    <input
+      class="input search-input"
+      type="search"
+      id="loanAdjustmentSearch"
+      placeholder="Cari nama karyawan"
+    />
+    <a class="button button-secondary" href="{{ url_for('office.employees_loans') }}">
+      Kembali ke pinjaman
+    </a>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="label">Pinjaman aktif dengan sisa hutang</div>
+      <div class="value">{{ loans|length }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Permintaan pending</div>
+      <div class="value">{{ pending_map|length }}</div>
+    </div>
+  </div>
+
+  {% if loans %}
+  <div class="loan-list" id="loanAdjustmentList">
+    {% for loan in loans %}
+    {% set pending = pending_map.get(loan.loan_id) %}
+    <div
+      class="loan-card {{ 'is-pending' if pending else '' }}"
+      data-loan-card
+      data-search="{{ (loan.full_name ~ ' #' ~ loan.loan_id)|lower }}"
+    >
+      <div class="loan-head">
+        <div>
+          <h2>{{ loan.full_name }}</h2>
+          <div class="loan-meta">
+            Pinjaman #{{ loan.loan_id }} • {{ loan.created_date|ddmmyyyy }} •
+            Potongan bulanan {{ loan.monthly_deduction|idr if loan.monthly_deduction is not none else "0" }}
+          </div>
+        </div>
+        {% if pending %}
+        <div>
+          <span class="status-pill">Menunggu approval</span>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="loan-grid">
+        <div class="metric">
+          <div class="label">Total hutang</div>
+          <div class="value">{{ loan.principal|idr }}</div>
+        </div>
+        <div class="metric">
+          <div class="label">Total unpaid sekarang</div>
+          <div class="value">{{ loan.remaining_balance|idr }}</div>
+        </div>
+      </div>
+
+      <form method="post" action="{{ url_for('office.employees_loans_adjustments_request', loan_id=loan.loan_id) }}">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="label" for="new_remaining_balance-{{ loan.loan_id }}">Total unpaid baru</label>
+            <input
+              class="input"
+              id="new_remaining_balance-{{ loan.loan_id }}"
+              name="new_remaining_balance"
+              type="text"
+              inputmode="decimal"
+              data-money="true"
+              data-new-remaining
+              data-current-remaining="{{ loan.remaining_balance }}"
+              value="{{ loan.remaining_balance }}"
+              {% if pending %}disabled{% endif %}
+              required
+            />
+          </div>
+          <div class="form-group">
+            <label class="label" for="note-{{ loan.loan_id }}">Catatan penyesuaian</label>
+            <input
+              class="input"
+              id="note-{{ loan.loan_id }}"
+              name="note"
+              type="text"
+              placeholder="Contoh: pelunasan manual bulan lalu"
+              {% if pending %}disabled{% endif %}
+            />
+          </div>
+          <div class="form-group">
+            <button class="button" type="submit" {% if pending %}disabled{% endif %}>
+              Ajukan perubahan
+            </button>
+          </div>
+        </div>
+        <p class="adjust-note" data-adjust-note>
+          Ubah total unpaid. Sistem akan menghitung otomatis apakah hutang perlu dikurangi atau ditambah saat approval.
+        </p>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card">
+    <p style="margin: 0; color: #6b7280;">Tidak ada pinjaman aktif dengan sisa hutang.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const searchInput = document.getElementById("loanAdjustmentSearch");
+    const cards = Array.from(document.querySelectorAll("[data-loan-card]"));
+
+    if (searchInput) {
+      searchInput.addEventListener("input", () => {
+        const keyword = searchInput.value.trim().toLowerCase();
+        cards.forEach((card) => {
+          const haystack = card.dataset.search || "";
+          card.classList.toggle("is-hidden", Boolean(keyword) && !haystack.includes(keyword));
+        });
+      });
+    }
+
+    document.querySelectorAll("[data-new-remaining]").forEach((input) => {
+      const note = input.closest("form")?.querySelector("[data-adjust-note]");
+      if (!note) return;
+
+      const updateNote = () => {
+        const currentRemaining = Number.parseFloat(String(input.dataset.currentRemaining || "0").replace(/,/g, "")) || 0;
+        const nextRemaining = Number.parseFloat(String(input.value || "0").replace(/,/g, "")) || 0;
+        const delta = nextRemaining - currentRemaining;
+        if (delta > 0) {
+          note.textContent = `Sisa hutang akan bertambah ${Math.abs(delta).toLocaleString("en-US")} setelah approval.`;
+        } else if (delta < 0) {
+          note.textContent = `Sisa hutang akan berkurang ${Math.abs(delta).toLocaleString("en-US")} setelah approval.`;
+        } else {
+          note.textContent = "Belum ada perubahan dari total unpaid saat ini.";
+        }
+      };
+
+      input.addEventListener("input", updateNote);
+      input.addEventListener("focusout", updateNote);
+      updateNote();
+    });
+  })();
+</script>
+{% endblock %}

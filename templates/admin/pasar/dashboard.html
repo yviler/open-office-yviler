@@ -1,0 +1,306 @@
+{% extends "base.html" %} {% block title %}Dashboard Belanja Pasar{% endblock %}
+{% block content %}
+<style>
+  .pasar-hero {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .pasar-hero h1 {
+    margin: 0 0 0.35rem 0;
+    font-size: 1.6rem;
+  }
+
+  .pasar-hero p {
+    margin: 0;
+    color: #475569;
+  }
+
+  .filters-card {
+    display: flex;
+    gap: 0.65rem;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    padding: 0.85rem 1rem;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+    margin-bottom: 1rem;
+  }
+
+  .filters-card label {
+    display: block;
+    font-size: 0.8rem;
+    color: #475569;
+    margin-bottom: 0.2rem;
+  }
+
+  .filters-card input {
+    padding: 0.45rem 0.6rem;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    min-width: 180px;
+  }
+
+  .filters-card button {
+    padding: 0.5rem 0.95rem;
+    border-radius: 10px;
+    border: none;
+    background: #111827;
+    color: #f8fafc;
+    cursor: pointer;
+  }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+
+  .summary-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    background: #ffffff;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  }
+
+  .summary-card .label {
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+
+  .summary-card .value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin-top: 0.1rem;
+  }
+  .chart-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 0.85rem 1rem;
+    background: #ffffff;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+    margin-bottom: 1rem;
+  }
+  .chart-wrap {
+    position: relative;
+    border-radius: 12px;
+    padding: 0.75rem;
+    background: linear-gradient(135deg, #ffffff, #f8fafc);
+    border: 1px solid #e2e8f0;
+  }
+  .chart-svg {
+    display: block;
+    width: 100%;
+    height: 200px;
+  }
+  .chart-line {
+    fill: none;
+    stroke: #0f172a;
+    stroke-width: 2.5;
+  }
+  .chart-area {
+    fill: rgba(15, 23, 42, 0.12);
+  }
+  .chart-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #6b7280;
+    font-size: 0.9rem;
+    text-align: center;
+    padding: 1rem;
+  }
+  .chart-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    color: #64748b;
+    margin-top: 0.4rem;
+  }
+
+  .pasar-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #ffffff;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+  }
+
+  .pasar-table th,
+  .pasar-table td {
+    padding: 0.6rem 0.8rem;
+    text-align: left;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .pasar-table thead {
+    background: #f8fafc;
+  }
+
+  .pasar-table tbody tr:hover {
+    background: #f1f5f9;
+  }
+
+  .link-inline {
+    color: #0f172a;
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .link-inline:hover {
+    text-decoration: underline;
+  }
+
+  .empty {
+    padding: 1rem 0.5rem;
+    color: #6b7280;
+  }
+
+  @media (max-width: 780px) {
+    .pasar-hero {
+      flex-direction: column;
+    }
+  }
+</style>
+
+{% set total_spend = daily|sum(attribute='total') if daily else 0 %} {% set
+day_count = daily|length if daily else 0 %}
+
+<div class="pasar-hero">
+  <div>
+    <h1>Dashboard Belanja Pasar</h1>
+    <p>Lihat belanja harian dan lompat cepat ke detail per tanggal.</p>
+  </div>
+</div>
+
+<form class="filters-card" method="get">
+  <div>
+    <label for="start">Dari tanggal</label>
+    <input type="date" id="start" name="start" value="{{ start_date }}" />
+  </div>
+  <div>
+    <label for="end">Sampai tanggal</label>
+    <input type="date" id="end" name="end" value="{{ end_date }}" />
+  </div>
+  <div>
+    <button type="submit">Filter</button>
+  </div>
+</form>
+
+<div class="summary-grid">
+  <div class="summary-card">
+    <div class="label">Total belanja</div>
+    <div class="value">Rp {{ total_spend|idr }}</div>
+  </div>
+  <div class="summary-card">
+    <div class="label">Hari tercatat</div>
+    <div class="value">{{ day_count }}</div>
+  </div>
+</div>
+
+<div class="chart-card">
+  <h2>Tren belanja</h2>
+  <div class="chart-wrap">
+    <svg class="chart-svg" viewBox="0 0 600 200" preserveAspectRatio="none">
+      <path class="chart-area" id="spendArea" d=""></path>
+      <polyline class="chart-line" id="spendLine" points=""></polyline>
+    </svg>
+    <div class="chart-empty" id="spendEmpty">Belum ada data untuk grafik.</div>
+  </div>
+  <div class="chart-labels">
+    <span id="spendStart">-</span>
+    <span id="spendEnd">-</span>
+  </div>
+</div>
+
+<h2>Ringkasan Harian</h2>
+{% if daily %}
+<table class="pasar-table">
+  <thead>
+    <tr>
+      <th>Tanggal</th>
+      <th>Total Belanja</th>
+      <th style="text-align: right">Aksi</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in daily %}
+    <tr>
+      <td>{{ row.date }}</td>
+      <td>Rp {{ row.total|idr }}</td>
+      <td style="text-align: right">
+        <a
+          class="link-inline"
+          href="{{ url_for('admin.pasar_day', date=row.date) }}"
+        >
+          Lihat detail →
+        </a>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">Tidak ada data belanja pada rentang tanggal ini.</p>
+{% endif %} {% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const raw = {{ chart_daily|tojson }};
+    const data = (raw || []).slice().sort((a, b) => {
+      return new Date(a.date) - new Date(b.date);
+    });
+    const line = document.getElementById("spendLine");
+    const area = document.getElementById("spendArea");
+    const empty = document.getElementById("spendEmpty");
+    const labelStart = document.getElementById("spendStart");
+    const labelEnd = document.getElementById("spendEnd");
+
+    if (!data || data.length === 0) {
+      line.style.display = "none";
+      area.style.display = "none";
+      return;
+    }
+
+    const width = 600;
+    const height = 200;
+    const pad = 16;
+    const values = data.map((row) => row.total);
+    const minValue = Math.min(...values);
+    const maxValue = Math.max(...values);
+    const range = maxValue - minValue || 1;
+    const stepX = (width - pad * 2) / (data.length - 1 || 1);
+
+    const points = data.map((row, idx) => {
+      const x = pad + idx * stepX;
+      const y = pad + (height - pad * 2) * (1 - (row.total - minValue) / range);
+      return `${x.toFixed(2)},${y.toFixed(2)}`;
+    });
+
+    line.setAttribute("points", points.join(" "));
+
+    const lastX = pad + stepX * (data.length - 1);
+    const baseY = height - pad;
+    const areaPath =
+      `M${points[0].replace(",", " ")} ` +
+      points.slice(1).map((pt) => `L${pt.replace(",", " ")}`).join(" ") +
+      ` L${lastX.toFixed(2)} ${baseY.toFixed(2)} L${pad} ${baseY.toFixed(2)} Z`;
+    area.setAttribute("d", areaPath);
+
+    empty.style.display = "none";
+    labelStart.textContent = data[0].date;
+    labelEnd.textContent = data[data.length - 1].date;
+  })();
+</script>
+{% endblock %}

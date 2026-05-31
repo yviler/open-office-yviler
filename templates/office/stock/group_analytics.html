@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Stock Analytics{% endblock %}
+{% block content %}
+<style>
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .summary-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    background: #ffffff;
+  }
+  .summary-card .label {
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+  .summary-card .value {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-top: 0.1rem;
+  }
+  .table-wrap {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  .cell-right {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .note-small {
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+</style>
+
+<div class="container">
+  <div style="margin-bottom: 0.75rem">
+    <p class="note" style="margin: 0">{{ "Admin" if stock_blueprint == "admin" else "Office" }} / Stock</p>
+    <h1 style="margin: 0.1rem 0 0.3rem">Trend {{ group_name }}</h1>
+    <p class="subhead" style="margin: 0">
+      Rata-rata per hari dalam seminggu. Hari tanpa input tidak dihitung.
+    </p>
+    {% if is_weight %}
+    <p class="note-small" style="margin-top: 0.5rem">
+      Konversi: 1 kg = 10 ons.
+    </p>
+    {% endif %}
+    <p class="note-small" style="margin-top: 0.5rem">
+      <a href="{{ url_for(stock_blueprint ~ '.stock_dashboard') }}">Kembali ke Stock</a>
+    </p>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="label">Total kirim ({{ unit_label }})</div>
+      <div class="value">{{ totals.shipments_kg|round(2) }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Estimasi stok saat ini ({{ unit_label }})</div>
+      <div class="value">{{ totals.stock_kg|round(2) }}</div>
+      <div class="note-small">Kirim + backlog - POS</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Jumlah hari dihitung</div>
+      <div class="value">{{ totals.days }}</div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    {% if weekday_rows %}
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Hari</th>
+          <th class="cell-right">Total kirim ({{ unit_label }})</th>
+          <th class="cell-right">Total POS ({{ pos_unit_label }})</th>
+          {% if is_weight %}
+          <th class="cell-right">Total POS (kg)</th>
+          {% endif %}
+          <th class="cell-right">Rata-rata kirim ({{ unit_label }})</th>
+          <th class="cell-right">Rata-rata POS ({{ pos_unit_label }})</th>
+          {% if is_weight %}
+          <th class="cell-right">Rata-rata POS (kg)</th>
+          {% endif %}
+          <th class="cell-right">Tertinggi POS ({{ pos_unit_label }})</th>
+          <th class="cell-right">Terendah POS ({{ pos_unit_label }})</th>
+          <th class="cell-right">Jumlah hari</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in weekday_rows %}
+        <tr>
+          <td>{{ row.day_name }}</td>
+          <td class="cell-right">{{ row.total_shipments_kg|round(2) }}</td>
+          <td class="cell-right">{{ row.total_pos_qty|round(2) }}</td>
+          {% if is_weight %}
+          <td class="cell-right">{{ row.total_pos_kg|round(2) }}</td>
+          {% endif %}
+          <td class="cell-right">{{ row.avg_shipments_kg|round(2) }}</td>
+          <td class="cell-right">{{ row.avg_pos_qty|round(2) }}</td>
+          {% if is_weight %}
+          <td class="cell-right">{{ row.avg_pos_kg|round(2) }}</td>
+          {% endif %}
+          <td class="cell-right">
+            {% if row.max_pos_qty is not none %}
+            {{ row.max_pos_qty|round(2) }}
+            {% else %}
+            -
+            {% endif %}
+          </td>
+          <td class="cell-right">
+            {% if row.min_pos_qty is not none %}
+            {{ row.min_pos_qty|round(2) }}
+            {% else %}
+            -
+            {% endif %}
+          </td>
+          <td class="cell-right">{{ row.days }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="card">
+      <h2>Belum ada data</h2>
+      <p class="note-small">Belum ada kirim atau pemakaian POS untuk group ini.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

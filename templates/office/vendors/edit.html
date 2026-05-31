@@ -1,0 +1,158 @@
+{% extends "base.html" %} {% block title %}Edit Vendor{% endblock %} {% block
+content %}
+<style>
+  .vendor-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.6rem;
+  }
+  .vendor-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+  .vendor-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.75rem;
+  }
+  .vendor-tag {
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid #e5e7eb;
+    background: #f9fafb;
+    font-size: 0.75rem;
+  }
+  @media (max-width: 640px) {
+    .vendor-form-actions {
+      justify-content: flex-start;
+      flex-wrap: wrap;
+    }
+  }
+</style>
+
+<div class="container">
+  <div style="margin-bottom: 0.75rem">
+    <p class="note" style="margin: 0">Office / Vendor</p>
+    <h1 style="margin: 0.1rem 0 0.3rem">Edit Vendor</h1>
+    <p class="subhead" style="margin: 0">
+      Perbarui data vendor, status aktif, dan catatan internal.
+    </p>
+  </div>
+
+  <div class="card">
+    {% if vendor %}
+    <div class="vendor-meta">
+      <span class="vendor-tag">ID: {{ vendor.vendor_id }}</span>
+      <span class="vendor-tag">{{ "Aktif" if vendor.is_active else "Nonaktif" }}</span>
+    </div>
+
+    <form
+      method="post"
+      action="{{ url_for('office.vendor_edit', vendor_id=vendor.vendor_id) }}"
+    >
+      <div class="form-group">
+        <label class="label" for="vendor_name">Nama vendor*</label>
+        <input
+          class="input"
+          type="text"
+          name="vendor_name"
+          id="vendor_name"
+          value="{{ vendor.name }}"
+          placeholder="Mis. CV Agro Sentosa"
+          required
+        />
+      </div>
+
+      <div class="vendor-form-grid">
+        <div class="form-group">
+          <label class="label" for="vendor_contact">Contact person*</label>
+          <input
+            class="input"
+            type="text"
+            name="vendor_contact"
+            id="vendor_contact"
+            value="{{ vendor.contact_person or '' }}"
+            placeholder="Nama PIC"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label class="label" for="vendor_phone">Telepon*</label>
+          <input
+            class="input"
+            type="text"
+            name="vendor_phone"
+            id="vendor_phone"
+            value="{{ vendor.phone or '' }}"
+            placeholder="08xx-xxxx-xxxx"
+            required
+          />
+        </div>
+      </div>
+
+      <div class="vendor-form-grid">
+        <div class="form-group">
+          <label class="label" for="vendor_status">Status*</label>
+          <select class="input" id="vendor_status" name="vendor_status">
+            <option value="active" {{ "selected" if vendor.is_active else "" }}>
+              Aktif
+            </option>
+            <option value="inactive" {{ "selected" if not vendor.is_active else "" }}>
+              Nonaktif
+            </option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="label" for="vendor_category">Kategori utama</label>
+          <input
+            class="input"
+            type="text"
+            name="vendor_category"
+            id="vendor_category"
+            value="{{ '' }}"
+            placeholder="Mis. Sayur, Packaging, Jasa"
+          />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="label" for="vendor_address">Alamat</label>
+        <textarea
+          class="input"
+          name="vendor_address"
+          id="vendor_address"
+          rows="3"
+          placeholder="Alamat lengkap vendor"
+        >{{ vendor.address or '' }}</textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="label" for="vendor_note">Catatan</label>
+        <textarea
+          class="input"
+          name="vendor_note"
+          id="vendor_note"
+          rows="3"
+          placeholder="Catatan tambahan"
+        >{{ vendor.note or '' }}</textarea>
+      </div>
+
+      <div class="vendor-form-actions">
+        <a
+          class="button button-secondary"
+          href="{{ url_for('office.vendors_dashboard') }}"
+          >Kembali</a
+        >
+        <button class="button" type="submit">Simpan perubahan</button>
+      </div>
+    </form>
+    {% else %}
+    <p style="margin: 0 0 0.75rem">Vendor tidak ditemukan.</p>
+    <a class="button" href="{{ url_for('office.vendors_dashboard') }}">Kembali</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,121 @@
+{% extends "base.html" %} {% block title %}Edit Dompet{% endblock %} {% block
+content %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/admin/wallet.css') }}"
+/>
+
+<div class="wallet-page">
+  <header class="wallet-header">
+    <div>
+      <h1>Edit Dompet</h1>
+      <p class="subhead">
+        Perbarui nama, jenis, catatan, status, atau pelacakan saldo dompet.
+      </p>
+      <div class="tag-row">
+        <span class="tag">ID: {{ wallet.wallet_id }}</span>
+        <span class="tag">{{ "Aktif" if wallet.is_active else "Nonaktif" }}</span>
+        <span class="tag">{{ "Track saldo" if wallet.track_balance else "Tidak track" }}</span>
+      </div>
+    </div>
+    <a class="button dash-link" href="{{ url_for('admin.wallet_dashboard') }}"
+      >Kembali ke dompet</a
+    >
+  </header>
+
+  <section class="card">
+    <h2>Detail dompet</h2>
+    <form
+      method="post"
+      action="{{ url_for('admin.wallet_update', wallet_id=wallet.wallet_id) }}"
+    >
+      <div class="form-grid">
+        <div class="field-stack">
+          <label class="label" for="name">Nama dompet</label>
+          <input
+            class="input"
+            type="text"
+            id="name"
+            name="name"
+            value="{{ wallet.name }}"
+            required
+          />
+          <p class="hint">Gunakan nama yang mudah dikenali (mis. Bank BCA, Kas Kecil).</p>
+        </div>
+
+        <div class="field-stack">
+          <label class="label" for="kind">Jenis</label>
+          <select class="input" id="kind" name="kind" required>
+            <option value="">Pilih jenis</option>
+            <option value="cash" {{ "selected" if wallet.kind == "cash" else "" }}>Cash</option>
+            <option value="bank" {{ "selected" if wallet.kind == "bank" else "" }}>Bank</option>
+            <option value="virtual" {{ "selected" if wallet.kind == "virtual" else "" }}>Virtual</option>
+            <option value="external" {{ "selected" if wallet.kind == "external" else "" }}>External</option>
+          </select>
+          <p class="hint">Set jenis untuk laporan dan filter.</p>
+        </div>
+
+        <div class="field-stack">
+          <label class="label" for="track_balance">Lacak saldo?</label>
+          <label class="inline-checkbox">
+            <input
+              type="checkbox"
+              id="track_balance"
+              name="track_balance"
+              {% if wallet.track_balance %}checked{% endif %}
+            />
+            Hitung saldo dompet ini
+          </label>
+          <p class="hint">
+            Nonaktifkan jika saldo dikelola di luar sistem (mis. diserahkan vendor).
+          </p>
+        </div>
+
+        <div class="field-stack">
+          <label class="label" for="is_active">Status</label>
+          <select class="input" id="is_active" name="is_active">
+            <option value="true" {{ "selected" if wallet.is_active else "" }}>Aktif</option>
+            <option value="false" {{ "" if wallet.is_active else "selected" }}>Nonaktif</option>
+          </select>
+          <p class="hint">Nonaktifkan jika dompet tidak boleh dipakai untuk transaksi baru.</p>
+        </div>
+
+        <div class="field-stack" style="grid-column: 1 / -1;">
+          <label class="label" for="note">Catatan</label>
+          <input
+            class="input"
+            type="text"
+            id="note"
+            name="note"
+            value="{{ wallet.note or '' }}"
+            placeholder="Mis. no rekening, lokasi kas, pemegang"
+          />
+        </div>
+      </div>
+
+      <div class="card-actions">
+        <button class="button" type="submit">Simpan perubahan</button>
+        <a class="button button-secondary" href="{{ url_for('admin.wallet_manage') }}"
+          >Batal</a
+        >
+      </div>
+    </form>
+  </section>
+
+  <section class="card danger-card">
+    <h2>Hapus dompet</h2>
+    <p class="hint">
+      Menghapus akan menghilangkan dompet ini dari daftar. Pastikan tidak ada transaksi
+      yang masih perlu direkonsiliasi.
+    </p>
+    <form
+      method="post"
+      action="{{ url_for('admin.wallet_delete', wallet_id=wallet.wallet_id) }}"
+    >
+      <button class="button" type="submit" style="background:#b91c1c;">
+        Hapus dompet
+      </button>
+    </form>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,636 @@
+{% extends "base.html" %}
+{% block title %}Karyawan Admin{% endblock %}
+{% block content %}
+<style>
+  :root {
+    --pay-ink: #0f172a;
+    --pay-accent: #0f766e;
+    --pay-line: #dbe1ea;
+    --pay-muted: #64748b;
+    --pay-surface: #ffffff;
+    --pay-surface-soft: #f8fafc;
+    --pay-success: #166534;
+    --pay-success-bg: #dcfce7;
+  }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .summary-card {
+    border: 1px solid var(--pay-line);
+    border-radius: 14px;
+    padding: 0.95rem 1rem;
+    background: var(--pay-surface);
+  }
+  .summary-card .label {
+    font-size: 0.82rem;
+    color: var(--pay-muted);
+  }
+  .summary-card .value {
+    font-size: 1.28rem;
+    font-weight: 700;
+    margin-top: 0.15rem;
+    color: var(--pay-ink);
+  }
+  .summary-card .note {
+    margin-top: 0.35rem;
+    font-size: 0.83rem;
+    color: var(--pay-muted);
+  }
+  .panel {
+    border: 1px solid var(--pay-line);
+    border-radius: 18px;
+    background: var(--pay-surface);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
+  }
+  .panel-header {
+    padding: 1rem 1.1rem;
+    border-bottom: 1px solid var(--pay-line);
+    background: var(--pay-surface-soft);
+  }
+  .panel-header h2 {
+    margin: 0;
+  }
+  .panel-header p {
+    margin: 0.25rem 0 0;
+    color: var(--pay-muted);
+    font-size: 0.9rem;
+  }
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 1rem 1.1rem 0;
+  }
+  .toolbar-left {
+    display: flex;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .toolbar-right {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .search-input {
+    min-width: 260px;
+    max-width: 360px;
+  }
+  .stat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.65rem;
+    border-radius: 999px;
+    background: var(--pay-surface-soft);
+    border: 1px solid var(--pay-line);
+    font-size: 0.83rem;
+    color: var(--pay-muted);
+  }
+  .stat-chip strong {
+    color: var(--pay-ink);
+  }
+  .base-pay-card {
+    padding: 1rem 1.1rem;
+    border-bottom: 1px solid var(--pay-line);
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .base-pay-card .display {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--pay-ink);
+    margin-top: 0.15rem;
+  }
+  .base-pay-card .note {
+    margin: 0.35rem 0 0;
+    color: var(--pay-muted);
+    font-size: 0.85rem;
+  }
+  .base-pay-form {
+    display: flex;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .base-pay-form .input {
+    min-width: 180px;
+  }
+  .table-wrap {
+    border-top: 1px solid var(--pay-line);
+    overflow-x: auto;
+  }
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .table th,
+  .table td {
+    padding: 0.7rem 0.8rem;
+    border-bottom: 1px solid #e5e7eb;
+    vertical-align: top;
+  }
+  .table thead {
+    background: var(--pay-surface-soft);
+  }
+  .table th {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--pay-muted);
+  }
+  .cell-right {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .employee-row.is-dirty {
+    background: #f8fafc;
+  }
+  .employee-row.is-hidden {
+    display: none;
+  }
+  .employee-name {
+    font-weight: 700;
+    color: var(--pay-ink);
+    text-decoration: none;
+  }
+  .employee-meta {
+    margin-top: 0.2rem;
+    font-size: 0.82rem;
+    color: var(--pay-muted);
+  }
+  .status-badge {
+    display: inline-flex;
+    padding: 0.22rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+  .status-active {
+    background: var(--pay-success-bg);
+    color: var(--pay-success);
+  }
+  .status-inactive {
+    background: #e5e7eb;
+    color: #475569;
+  }
+  .pay-input {
+    max-width: 150px;
+    margin-left: auto;
+    border-width: 1px;
+    border-color: #cbd5e1;
+    font-weight: 700;
+    text-align: right;
+    background: #ffffff;
+  }
+  .pay-input:focus {
+    outline: none;
+    border-color: var(--pay-accent);
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+  }
+  .pay-total {
+    font-weight: 800;
+    color: var(--pay-ink);
+  }
+  .pay-total-note {
+    margin-top: 0.2rem;
+    font-size: 0.8rem;
+    color: var(--pay-muted);
+  }
+  .action-bar {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 0.9rem 1.1rem;
+    border-top: 1px solid var(--pay-line);
+    background: rgba(248, 250, 252, 0.96);
+    backdrop-filter: blur(10px);
+  }
+  .action-bar .message {
+    font-size: 0.88rem;
+    color: var(--pay-muted);
+  }
+  .action-bar .message strong {
+    color: var(--pay-ink);
+  }
+  .function-grid {
+    display: grid;
+    gap: 0.55rem;
+  }
+  .function-grid a {
+    text-decoration: none;
+  }
+  .function-card {
+    border: 1px solid var(--pay-line);
+    border-radius: 14px;
+    padding: 0.8rem 0.9rem;
+    background: var(--pay-surface);
+  }
+  .function-card h3 {
+    margin: 0 0 0.2rem;
+    font-size: 0.96rem;
+    color: var(--pay-ink);
+  }
+  .function-card p {
+    margin: 0;
+    color: var(--pay-muted);
+    font-size: 0.85rem;
+  }
+  @media (max-width: 900px) {
+    .toolbar,
+    .base-pay-card,
+    .action-bar {
+      padding-left: 0.9rem;
+      padding-right: 0.9rem;
+    }
+  }
+</style>
+
+<div class="container">
+  <div style="margin-bottom: 0.75rem">
+    <p class="note" style="margin: 0">Admin / Karyawan</p>
+    <h1 style="margin: 0.1rem 0 0.3rem">Karyawan</h1>
+    <p class="subhead" style="margin: 0">
+      Edit total gaji atau kenaikan massal dalam satu layar lalu simpan sekali.
+    </p>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="label">Karyawan aktif</div>
+      <div class="value">{{ active_employees|default(0) }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Pinjaman aktif</div>
+      <div class="value">{{ active_loans|default(0) }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Total hutang aktif</div>
+      <div class="value">{{ active_debt|idr }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Payroll terakhir</div>
+      <div class="value">{{ latest_payroll.run_date|ddmmyyyy if latest_payroll else "-" }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Base pay default</div>
+      <div class="value">{{ base_pay|idr }}</div>
+      {% if base_pay_updated_at %}
+      <div class="note">Update: {{ base_pay_updated_at|ddmmyyyy }}</div>
+      {% endif %}
+    </div>
+    <div class="summary-card">
+      <div class="label">Total payroll aktif</div>
+      <div class="value" id="totalPayrollDisplay">{{ total_payroll|idr }}</div>
+      <div class="note">Preview berdasarkan base pay dan kenaikan saat ini.</div>
+    </div>
+  </div>
+
+  <div class="layout-two-col">
+    <div class="left-col">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Editor Gaji Massal</h2>
+          <p>
+            Ubah total gaji atau nominal kenaikan di sini. Total gaji akan otomatis menghitung kenaikan dari base pay, dan semua perubahan disimpan sekaligus.
+          </p>
+        </div>
+
+        <div class="base-pay-card">
+          <div>
+            <div class="label">Base pay default</div>
+            <div class="display">{{ base_pay|idr }}</div>
+            <p class="note">Base pay dipakai untuk karyawan baru dan menjadi dasar perhitungan total gaji.</p>
+          </div>
+          <form class="base-pay-form" method="post" action="{{ url_for('admin.employees_base_pay') }}">
+            <input
+              class="input"
+              type="text"
+              inputmode="decimal"
+              data-money="true"
+              name="base_pay"
+              value="{{ base_pay }}"
+              required
+            />
+            <button class="button" type="submit">Simpan base pay</button>
+          </form>
+        </div>
+
+        {% if employees %}
+        <form method="post" action="{{ url_for('admin.employees_raise_bulk_update') }}" id="bulkRaiseForm">
+          <div class="toolbar no-print">
+            <div class="toolbar-left">
+              <input
+                class="input search-input"
+                type="search"
+                id="employeePaySearch"
+                placeholder="Cari nama, role, bank, atau nickname"
+              />
+              <span class="stat-chip">Tampil <strong id="visibleEmployeeCount">{{ employees|length }}</strong></span>
+              <span class="stat-chip">Pending simpan <strong id="dirtyEmployeeCount">0</strong></span>
+            </div>
+            <div class="toolbar-right">
+              <a class="button button-secondary" href="{{ url_for('admin.employees_new') }}">Tambah karyawan</a>
+              <button class="button" type="submit">Simpan semua perubahan</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Karyawan</th>
+                  <th>Status</th>
+                  <th>Role / Bank</th>
+                  <th class="cell-right">Kenaikan</th>
+                  <th class="cell-right">Total gaji</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for emp in employees %}
+                <tr
+                  class="employee-row"
+                  data-employee-row
+                  data-active="{{ 1 if emp.is_active else 0 }}"
+                  data-search="{{ (emp.full_name ~ ' ' ~ (emp.nickname or '') ~ ' ' ~ (emp.role or '') ~ ' ' ~ (emp.bank_name or '') ~ ' ' ~ (emp.bank_account_no or ''))|lower }}"
+                >
+                  <td>
+                    <input type="hidden" name="employee_id" value="{{ emp.employee_id }}" />
+                    <a class="employee-name" href="{{ url_for('admin.employees_detail', employee_id=emp.employee_id) }}">
+                      {{ emp.full_name }}
+                    </a>
+                    <div class="employee-meta">
+                      {{ emp.nickname or "-" }} • ID {{ emp.employee_id }}
+                    </div>
+                  </td>
+                  <td>
+                    <span class="status-badge {{ 'status-active' if emp.is_active else 'status-inactive' }}">
+                      {{ "Aktif" if emp.is_active else "Nonaktif" }}
+                    </span>
+                    <div class="employee-meta">
+                      Masuk {{ emp.join_date|ddmmyyyy if emp.join_date else "-" }}
+                    </div>
+                  </td>
+                  <td>
+                    <div>{{ emp.role or "-" }}</div>
+                    <div class="employee-meta">{{ emp.bank_name or "-" }}</div>
+                    <div class="employee-meta">{{ emp.bank_account_no or "-" }}</div>
+                  </td>
+                  <td class="cell-right">
+                    <input
+                      class="input pay-input"
+                      type="text"
+                      inputmode="decimal"
+                      data-money="true"
+                      data-raise-input
+                      data-original="{{ emp.raise_amount|default(0) }}"
+                      data-original-total="{{ emp.total_pay|default(0) }}"
+                      data-base-pay="{{ base_pay }}"
+                      data-total-input="total-pay-input-{{ emp.employee_id }}"
+                      id="raise-input-{{ emp.employee_id }}"
+                      name="raise_amount_{{ emp.employee_id }}"
+                      value="{{ emp.raise_input }}"
+                      required
+                    />
+                  </td>
+                  <td class="cell-right">
+                    <input
+                      class="input pay-input"
+                      type="text"
+                      inputmode="decimal"
+                      data-money="true"
+                      data-total-pay-input
+                      data-original-total="{{ emp.total_pay|default(0) }}"
+                      data-base-pay="{{ base_pay }}"
+                      data-raise-input-target="raise-input-{{ emp.employee_id }}"
+                      id="total-pay-input-{{ emp.employee_id }}"
+                      name="total_pay_{{ emp.employee_id }}"
+                      value="{{ emp.total_pay_input }}"
+                      required
+                    />
+                    <div class="pay-total-note">Preview {{ emp.preview_total_pay|idr }} • Base {{ base_pay|idr }}</div>
+                  </td>
+                  <td style="text-align: right;">
+                    <a class="link-small" href="{{ url_for('admin.employees_edit', employee_id=emp.employee_id) }}">Edit data</a>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="action-bar no-print">
+            <div class="message">
+              <strong id="dirtyEmployeeMessage">Belum ada perubahan.</strong>
+              Ini editor gaji massal: total gaji dan kenaikan akan selalu disinkronkan sebelum disimpan.
+            </div>
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+              <button class="button button-secondary" type="button" id="resetRaiseChanges">Reset perubahan</button>
+              <button class="button" type="submit">Simpan semua perubahan</button>
+            </div>
+          </div>
+        </form>
+        {% else %}
+        <div style="padding: 1rem 1.1rem;">
+          <p style="margin: 0; color: #6b7280;">Belum ada data karyawan.</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="right-col">
+      <div class="panel" style="margin-bottom: 0.75rem;">
+        <div class="panel-header">
+          <h2>Fungsi Admin</h2>
+          <p>Masuk ke modul lain tanpa keluar dari area karyawan.</p>
+        </div>
+        <div style="padding: 0.9rem;">
+          <div class="function-grid">
+            <a href="{{ url_for('admin.employees_attendance') }}" class="function-card">
+              <h3>Absensi</h3>
+              <p>Rekap hadir, cuti, izin, sakit, dan absen per bulan.</p>
+            </a>
+            <a href="{{ url_for('admin.employees_loans') }}" class="function-card">
+              <h3>Pinjaman</h3>
+              <p>Approve pinjaman, ubah cicilan, dan cek sisa hutang aktif.</p>
+            </a>
+            <a href="{{ url_for('admin.employees_leaves') }}" class="function-card">
+              <h3>Cuti</h3>
+              <p>Kelola pengajuan cuti dan lihat kalender pengajuan.</p>
+            </a>
+            <a href="{{ url_for('admin.employees_payroll') }}" class="function-card">
+              <h3>Payroll</h3>
+              <p>Buat payroll baru, cek metode bayar, dan rekap bank.</p>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const form = document.getElementById("bulkRaiseForm");
+    if (!form) return;
+
+    const searchInput = document.getElementById("employeePaySearch");
+    const rows = Array.from(form.querySelectorAll("[data-employee-row]"));
+    const visibleCount = document.getElementById("visibleEmployeeCount");
+    const dirtyCount = document.getElementById("dirtyEmployeeCount");
+    const dirtyMessage = document.getElementById("dirtyEmployeeMessage");
+    const resetButton = document.getElementById("resetRaiseChanges");
+    const totalPayrollDisplay = document.getElementById("totalPayrollDisplay");
+
+    const stripCommas = (value) => (value || "").replace(/,/g, "");
+    const parseMoney = (value) => {
+      const cleaned = stripCommas(value).replace(/[^\d.]/g, "");
+      if (!cleaned) return 0;
+      const parsed = Number.parseFloat(cleaned);
+      return Number.isFinite(parsed) ? parsed : 0;
+    };
+    const formatMoney = (value) => {
+      const safeValue = Number.isFinite(value) ? value : 0;
+      return new Intl.NumberFormat("en-US", {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+      }).format(safeValue);
+    };
+
+    const syncFromRaise = (raiseInput) => {
+      const totalInput = document.getElementById(raiseInput.dataset.totalInput || "");
+      if (!totalInput) return;
+      const basePay = parseMoney(raiseInput.dataset.basePay || "0");
+      const raiseValue = parseMoney(raiseInput.value);
+      totalInput.value = formatMoney(basePay + raiseValue);
+    };
+
+    const syncFromTotal = (totalInput) => {
+      const raiseInput = document.getElementById(totalInput.dataset.raiseInputTarget || "");
+      if (!raiseInput) return;
+      const basePay = parseMoney(totalInput.dataset.basePay || "0");
+      const totalValue = parseMoney(totalInput.value);
+      if (totalValue >= basePay) {
+        raiseInput.value = formatMoney(totalValue - basePay);
+      }
+    };
+
+    const updateTotals = () => {
+      let dirty = 0;
+      let visible = 0;
+      let activePayroll = 0;
+
+      rows.forEach((row) => {
+        if (!row.classList.contains("is-hidden")) {
+          visible += 1;
+        }
+
+        const raiseInput = row.querySelector("[data-raise-input]");
+        const totalInput = row.querySelector("[data-total-pay-input]");
+        if (!raiseInput || !totalInput) return;
+
+        const originalRaise = parseMoney(raiseInput.dataset.original || "0");
+        const originalTotal = parseMoney(totalInput.dataset.originalTotal || "0");
+        const currentRaise = parseMoney(raiseInput.value);
+        const currentTotal = parseMoney(totalInput.value);
+        const basePay = parseMoney(raiseInput.dataset.basePay || "0");
+        const changed =
+          Math.abs(currentRaise - originalRaise) > 0.0001 ||
+          Math.abs(currentTotal - originalTotal) > 0.0001;
+
+        row.classList.toggle("is-dirty", changed);
+        if (changed) {
+          dirty += 1;
+        }
+
+        if (row.dataset.active === "1") {
+          activePayroll += currentTotal > 0 ? currentTotal : (basePay + currentRaise);
+        }
+      });
+
+      if (visibleCount) {
+        visibleCount.textContent = String(visible);
+      }
+      if (dirtyCount) {
+        dirtyCount.textContent = String(dirty);
+      }
+      if (dirtyMessage) {
+        dirtyMessage.textContent = dirty > 0
+          ? `${dirty} perubahan siap disimpan.`
+          : "Belum ada perubahan.";
+      }
+      if (totalPayrollDisplay) {
+        totalPayrollDisplay.textContent = formatMoney(activePayroll);
+      }
+    };
+
+    const applySearch = () => {
+      const keyword = (searchInput?.value || "").trim().toLowerCase();
+      rows.forEach((row) => {
+        const haystack = row.dataset.search || "";
+        row.classList.toggle("is-hidden", Boolean(keyword) && !haystack.includes(keyword));
+      });
+      updateTotals();
+    };
+
+    rows.forEach((row) => {
+      const raiseInput = row.querySelector("[data-raise-input]");
+      const totalInput = row.querySelector("[data-total-pay-input]");
+      if (!raiseInput || !totalInput) return;
+
+      raiseInput.addEventListener("input", () => {
+        syncFromRaise(raiseInput);
+        updateTotals();
+      });
+      raiseInput.addEventListener("focusout", () => {
+        syncFromRaise(raiseInput);
+        updateTotals();
+      });
+
+      totalInput.addEventListener("input", () => {
+        syncFromTotal(totalInput);
+        updateTotals();
+      });
+      totalInput.addEventListener("focusout", () => {
+        syncFromTotal(totalInput);
+        updateTotals();
+      });
+    });
+
+    if (searchInput) {
+      searchInput.addEventListener("input", applySearch);
+    }
+
+    if (resetButton) {
+      resetButton.addEventListener("click", () => {
+        rows.forEach((row) => {
+          const raiseInput = row.querySelector("[data-raise-input]");
+          const totalInput = row.querySelector("[data-total-pay-input]");
+          if (!raiseInput || !totalInput) return;
+          raiseInput.value = raiseInput.dataset.original || "0";
+          totalInput.value = totalInput.dataset.originalTotal || "0";
+        });
+        updateTotals();
+      });
+    }
+
+    updateTotals();
+  })();
+</script>
+{% endblock %}

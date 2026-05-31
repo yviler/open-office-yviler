@@ -1,0 +1,470 @@
+{% extends "base.html" %} {% block title %}User{% endblock %} {% block content
+%}
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+
+  .users-dashboard {
+    --ink: #0f172a;
+    --muted: #5b6774;
+    --sand: #f3f1ea;
+    --peach: #ffb87a;
+    --moss: #1f7a5d;
+    --rose: #f36a5a;
+    --card: #ffffff;
+    --line: rgba(15, 23, 42, 0.12);
+    --shadow: 0 18px 40px rgba(15, 23, 42, 0.1);
+    --font-sans: "Space Grotesk", sans-serif;
+    --font-display: "Fraunces", serif;
+    position: relative;
+    padding: 1.4rem;
+    border-radius: 28px;
+    background: radial-gradient(
+        circle at top left,
+        #ffffff,
+        #fdf6ec 45%,
+        #f3f1ea 100%
+      );
+    overflow: hidden;
+    font-family: var(--font-sans);
+  }
+
+  .users-dashboard::before,
+  .users-dashboard::after {
+    content: "";
+    position: absolute;
+    width: 260px;
+    height: 260px;
+    border-radius: 50%;
+    opacity: 0.55;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .users-dashboard::before {
+    background: radial-gradient(circle, #ffd7b0 0%, transparent 70%);
+    top: -120px;
+    right: -80px;
+  }
+
+  .users-dashboard::after {
+    background: radial-gradient(circle, #b7f4db 0%, transparent 70%);
+    bottom: -160px;
+    left: -120px;
+  }
+
+  .users-dashboard > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .users-hero {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1.2rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.2rem;
+  }
+
+  .users-hero h1 {
+    margin: 0.2rem 0 0.4rem 0;
+    font-family: var(--font-display);
+    font-size: 2rem;
+    color: var(--ink);
+  }
+
+  .eyebrow {
+    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .hero-subtitle {
+    margin: 0;
+    color: var(--muted);
+    max-width: 520px;
+    font-size: 1rem;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .action-button {
+    padding: 0.6rem 1.1rem;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-decoration: none;
+    border: 1px solid transparent;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .action-button.primary {
+    background: var(--ink);
+    color: #ffffff;
+    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.18);
+  }
+
+  .action-button.primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 16px 30px rgba(15, 23, 42, 0.2);
+  }
+
+  .action-button.ghost {
+    background: rgba(255, 255, 255, 0.9);
+    color: var(--ink);
+    border-color: var(--line);
+  }
+
+  .hero-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid var(--line);
+    font-size: 0.85rem;
+    color: var(--ink);
+  }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.9rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .summary-card {
+    background: var(--card);
+    border-radius: 18px;
+    padding: 0.95rem 1.1rem;
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+  }
+
+  .summary-card .label {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .summary-card .value {
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin-top: 0.2rem;
+    color: var(--ink);
+  }
+
+  .summary-card .meta {
+    margin-top: 0.35rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .table-card {
+    background: var(--card);
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .table-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 1rem 1.2rem;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(135deg, #fff7ee, #f5f7f2);
+  }
+
+  .table-head h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    color: var(--ink);
+  }
+
+  .table-head p {
+    margin: 0.2rem 0 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+  }
+
+  .users-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+
+  .users-table thead th {
+    text-align: left;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0.65rem 1.1rem;
+    background: #f5f7f2;
+  }
+
+  .users-table tbody td {
+    padding: 0.8rem 1.1rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+    color: var(--ink);
+  }
+
+  .users-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .user-name {
+    font-weight: 600;
+  }
+
+  .user-meta {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    border: 1px solid transparent;
+    font-weight: 600;
+  }
+
+  .pill.role {
+    background: rgba(31, 122, 93, 0.12);
+    color: var(--moss);
+    border-color: rgba(31, 122, 93, 0.2);
+    text-transform: capitalize;
+  }
+
+  .pill.role[data-role="admin"] {
+    background: rgba(243, 106, 90, 0.15);
+    color: #b2362c;
+    border-color: rgba(243, 106, 90, 0.3);
+  }
+
+  .pill.status {
+    background: rgba(15, 23, 42, 0.08);
+    color: var(--ink);
+    border-color: rgba(15, 23, 42, 0.18);
+  }
+
+  .pill.status.inactive {
+    background: rgba(243, 106, 90, 0.12);
+    color: #b2362c;
+    border-color: rgba(243, 106, 90, 0.3);
+  }
+
+  .action-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    text-decoration: none;
+    font-size: 0.82rem;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.9);
+  }
+
+  .action-link:hover {
+    border-color: rgba(15, 23, 42, 0.4);
+  }
+
+  .empty-state {
+    padding: 2rem 1.5rem;
+    text-align: center;
+    color: var(--muted);
+  }
+
+  .empty-state strong {
+    display: block;
+    font-family: var(--font-display);
+    color: var(--ink);
+    font-size: 1.1rem;
+    margin-bottom: 0.3rem;
+  }
+
+  .reveal {
+    animation: rise-in 0.6s ease-out both;
+    animation-delay: var(--delay, 0s);
+  }
+
+  .table-row {
+    animation: row-fade 0.45s ease-out both;
+    animation-delay: var(--delay, 0s);
+  }
+
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes row-fade {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (max-width: 800px) {
+    .users-dashboard {
+      padding: 1.1rem;
+    }
+
+    .users-hero {
+      flex-direction: column;
+    }
+
+    .table-head {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reveal,
+    .table-row {
+      animation: none;
+    }
+  }
+</style>
+
+{% set total_users = users|length if users else 0 %} {% set active_users =
+users|selectattr('is_active')|list|length if users else 0 %} {% set admin_users
+= users|selectattr('role', 'equalto', 'admin')|list|length if users else 0 %}
+
+<div class="users-dashboard">
+  <div class="users-hero reveal" style="--delay: 0s">
+    <div>
+      <div class="eyebrow">Admin / Users</div>
+      <h1>Manajemen Pengguna</h1>
+      <p class="hero-subtitle">
+        Atur akses, pantau status aktif, dan pastikan tiap tim punya peran yang
+        tepat.
+      </p>
+    </div>
+    <div class="hero-actions">
+      <span class="hero-chip">{{ total_users }} orang terdaftar</span>
+      <a class="action-button primary" href="{{ url_for('admin.create_user') }}"
+        >+ Tambah User</a
+      >
+    </div>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card reveal" style="--delay: 0.05s">
+      <div class="label">Total pengguna</div>
+      <div class="value">{{ total_users }}</div>
+      <div class="meta">Semua akun terdaftar di sistem.</div>
+    </div>
+    <div class="summary-card reveal" style="--delay: 0.1s">
+      <div class="label">Akun aktif</div>
+      <div class="value">{{ active_users }}</div>
+      <div class="meta">Siap dipakai untuk login harian.</div>
+    </div>
+    <div class="summary-card reveal" style="--delay: 0.15s">
+      <div class="label">Admin</div>
+      <div class="value">{{ admin_users }}</div>
+      <div class="meta">Pemilik akses penuh &amp; approval.</div>
+    </div>
+  </div>
+
+  <div class="table-card reveal" style="--delay: 0.2s">
+    <div class="table-head">
+      <div>
+        <h2>Daftar Pengguna</h2>
+        <p>Kelola peran dan status aktif dari satu tempat.</p>
+      </div>
+      <a class="action-button ghost" href="{{ url_for('admin.admin_dashboard') }}"
+        >Lihat ringkas</a
+      >
+    </div>
+
+    {% if users %}
+    <div class="table-wrap">
+      <table class="users-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nama</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for user in users %}
+          <tr class="table-row" style="--delay: {{ '%0.2f' % (loop.index0 * 0.04) }}s">
+            <td>#{{ user.user_id }}</td>
+            <td>
+              <div class="user-name">
+                {{ user.full_name or user.username }}
+              </div>
+              <div class="user-meta">@{{ user.username }}</div>
+            </td>
+            <td>
+              <span class="pill role" data-role="{{ user.role }}"
+                >{{ user.role }}</span
+              >
+            </td>
+            <td>
+              {% if user.is_active %}
+              <span class="pill status">Aktif</span>
+              {% else %}
+              <span class="pill status inactive">Nonaktif</span>
+              {% endif %}
+            </td>
+            <td>
+              <a
+                class="action-link"
+                href="{{ url_for('admin.edit_user', user_id=user.user_id) }}"
+                >Edit user</a
+              >
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <strong>Belum ada user</strong>
+      Tambahkan user baru untuk mulai mengatur akses tim.
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,170 @@
+{% extends "base.html" %} {% block title %}Upload Belanja Pasar{% endblock %} {%
+block content %}
+<div class="container">
+  <h1>Belanja Pasar – Upload & Preview</h1>
+
+  <div class="layout-two-col">
+    <!-- LEFT: PREVIEW -->
+    <div class="left-col">
+      {% if preview_purchase %}
+      <div class="card">
+        <h2>Preview Belanja {{ preview_purchase.date|ddmmyyyy }}</h2>
+
+        <div class="summary">
+          <div class="summary-row">
+            <span>Total belanja</span>
+            <span>{{ preview_total|idr }}</span>
+          </div>
+          {% if preview_remaining is not none %}
+          <div class="summary-row">
+            <span>Sisa budget (estimasi)</span>
+            <span>{{ preview_remaining|idr }}</span>
+          </div>
+          {% endif %}
+        </div>
+
+        <table class="table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Nama</th>
+              <th>Unit</th>
+              <th>Berat</th>
+              <th>Harga</th>
+              <th>Jumlah</th>
+              <th>Catatan</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for line in preview_purchase.lines %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td>{{ line.item_name }}</td>
+              <td>{{ line.unit }}</td>
+              <td>{{ line.qty }}</td>
+              <td>{{ line.price|idr }}</td>
+              <td>{{ (line.total)|idr }}</td>
+              <td>{{ line.note or "" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="card">
+        <h2>Preview Belanja</h2>
+        <p>
+          Belum ada upload yang dipilih. Silakan pilih tanggal dan upload file
+          di panel kanan.
+        </p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- RIGHT: UPLOAD PANEL + RECENT -->
+    <div class="right-col">
+      <div class="card">
+        <h2>Upload File Belanja</h2>
+        <form method="post" enctype="multipart/form-data">
+          <div class="form-group">
+            <label class="label" for="purchase_date">Tanggal belanja</label>
+            <input
+              class="input"
+              type="date"
+              id="purchase_date"
+              name="purchase_date"
+              value="{{ purchase_date or today }}"
+            />
+          </div>
+
+          <div class="form-group">
+            <label class="label" for="global_note">Catatan belanja</label>
+            <input
+              class="input"
+              type="text"
+              id="global_note"
+              name="global_note"
+              value="{{ global_note or '' }}"
+              placeholder="Mis. Belanja pagi, belanja koperasi"
+            />
+          </div>
+
+          <div class="form-group">
+            <label class="label" for="wallet_id">Bayar dari dompet</label>
+            <select class="input" id="wallet_id" name="wallet_id" required>
+              {% for wallet in wallets %}
+              <option
+                value="{{ wallet.wallet_id }}"
+                {% if wallet.wallet_id == selected_wallet_id %}selected{% endif %}
+              >
+                {{ wallet.name }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="label" for="file">File Excel</label>
+            <input
+              class="file-input"
+              type="file"
+              id="file"
+              name="file"
+              accept=".xlsx,.xls"
+            />
+          </div>
+
+          <div style="text-align: right">
+            <button type="submit" class="button">Upload</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card" style="margin-top: 0.75rem">
+        <h2>Template Excel</h2>
+        <p>Gunakan template standar agar upload tidak error.</p>
+        <p style="margin: 0.35rem 0 0; color:#6b7280;">
+          Kolom: item_name, unit, qty, price, note.
+        </p>
+        <a
+          class="button button-secondary"
+          href="{{ url_for('office.pasar_template') }}"
+        >
+          Download Template
+        </a>
+      </div>
+
+      {% if recent_purchases %}
+      <div class="card" style="margin-top: 0.75rem">
+        <h2>Belanja Pasar Terakhir</h2>
+        <table class="table table-compact">
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Keterangan</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in recent_purchases %}
+            <tr>
+              <td>{{ p.date|ddmmyyyy }}</td>
+              <td>{{ p.note or "" }}</td>
+              <td style="text-align: right">
+                <a
+                  href="{{ url_for('office.pasar_upload', date=p.date) }}"
+                  class="link-small"
+                >
+                  Lihat
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

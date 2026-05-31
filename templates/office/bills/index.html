@@ -1,0 +1,327 @@
+{% extends "base.html" %}
+{% block title %}Tagihan Office{% endblock %}
+{% block content %}
+<style>
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .summary-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    background: #ffffff;
+  }
+  .summary-card .label {
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+  .summary-card .value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin-top: 0.1rem;
+  }
+  .tagihan-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .tagihan-header p {
+    margin: 0;
+    color: #6b7280;
+  }
+  .filters-card {
+    display: flex;
+    gap: 0.65rem;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    padding: 0.75rem 1rem;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    margin-bottom: 1rem;
+  }
+  .filters-card label {
+    display: block;
+    font-size: 0.8rem;
+    color: #475569;
+    margin-bottom: 0.2rem;
+  }
+  .filters-card input {
+    padding: 0.4rem 0.55rem;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    min-width: 180px;
+  }
+  .table-wrap {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  .cell-right {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .status-pill {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    background: #f3f4f6;
+    color: #374151;
+  }
+  .status-paid { background: #dcfce7; color: #14532d; }
+  .status-partial { background: #fef9c3; color: #854d0e; }
+  .status-unpaid { background: #fee2e2; color: #7f1d1d; }
+  .status-cancelled { background: #e5e7eb; color: #374151; }
+  .note {
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+</style>
+
+<div class="container">
+  {% set ns = namespace(unpaid_amount=0, partial_amount=0, unpaid_count=0, partial_count=0) %}
+  {% set scope_label = "Admin" if bills_blueprint == "admin" else "Office" %}
+  {% if open_bills %}
+    {% for row in open_bills %}
+      {% if row.bill.status == "unpaid" %}
+        {% set ns.unpaid_amount = ns.unpaid_amount + row.remaining %}
+        {% set ns.unpaid_count = ns.unpaid_count + 1 %}
+      {% elif row.bill.status == "partial" %}
+        {% set ns.partial_amount = ns.partial_amount + row.remaining %}
+        {% set ns.partial_count = ns.partial_count + 1 %}
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+
+  <div class="print-only print-header">
+    <p class="title">Tagihan Belum Lunas ({{ scope_label }})</p>
+    <div class="meta">
+      <span>Total belum dibayar: Rp {{ summary_unpaid|idr }}</span>
+      <span>Unpaid: {{ ns.unpaid_count }}</span>
+      <span>Partial: {{ ns.partial_count }}</span>
+      <span>Periode: {{ start_date }} s/d {{ end_date }}</span>
+    </div>
+  </div>
+
+  {% if open_bills %}
+  <div class="print-only print-compact">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Tanggal</th>
+          <th>Tagihan</th>
+          <th>Status</th>
+          <th class="cell-right">Total</th>
+          <th class="cell-right">Sisa</th>
+          <th>Rencana bayar</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in open_bills %}
+        {% set bill = row.bill %}
+        <tr>
+          <td>{{ bill.bill_date|ddmmyyyy }}</td>
+          <td>{{ bill.description or ("Bill #" ~ bill.bill_id) }}</td>
+          <td>{{ bill.status }}</td>
+          <td class="cell-right">Rp {{ bill.amount|idr }}</td>
+          <td class="cell-right">Rp {{ row.remaining|idr }}</td>
+          <td>{{ row.planned_wallet_name or "-" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div style="margin-top:0.6rem; font-size:0.85rem; color:#475569;">
+      <strong>Rincian:</strong>
+      Unpaid Rp {{ ns.unpaid_amount|idr }} · Partial Rp {{ ns.partial_amount|idr }}
+    </div>
+  </div>
+  {% else %}
+  <div class="print-only" style="font-size:0.9rem; color:#475569;">
+    Tidak ada tagihan unpaid atau partial di periode ini.
+  </div>
+  {% endif %}
+
+  <div class="no-print">
+    <div class="tagihan-header">
+      <div>
+        <h1>Tagihan Office</h1>
+        <p>Kelola tagihan non-vendor dan pembayaran yang belum lunas.</p>
+      </div>
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+        <button class="button button-secondary" type="button" onclick="window.print()">Cetak</button>
+        <a class="button button-secondary" href="{{ url_for(bills_blueprint ~ '.bills_all') }}">Semua tagihan</a>
+        <a class="button button-secondary" href="{{ url_for(bills_blueprint ~ '.bills_categories') }}">Kategori</a>
+        <a class="button" href="{{ url_for(bills_blueprint ~ '.bills_new') }}">Buat tagihan</a>
+      </div>
+    </div>
+
+    <div class="summary-grid">
+      <div class="summary-card">
+        <div class="label">Total belum dibayar</div>
+        <div class="value">Rp {{ summary_unpaid|idr }}</div>
+      </div>
+      <div class="summary-card">
+        <div class="label">Jumlah tagihan terbuka</div>
+        <div class="value">{{ open_count }}</div>
+      </div>
+    </div>
+
+  <form class="filters-card" method="get">
+    <div>
+      <label for="start">Mulai</label>
+      <input type="date" id="start" name="start" value="{{ start_date }}" />
+    </div>
+    <div>
+      <label for="end">Sampai</label>
+      <input type="date" id="end" name="end" value="{{ end_date }}" />
+    </div>
+    <div>
+      <button class="button" type="submit">Terapkan</button>
+    </div>
+  </form>
+
+  {% if open_bills %}
+  <div class="card" style="margin-bottom:1rem;">
+    <h2>Tagihan belum lunas</h2>
+    <table class="table table-compact">
+      <thead>
+        <tr>
+          <th>Tanggal</th>
+          <th>Tagihan</th>
+          <th>Status</th>
+          <th class="cell-right">Total</th>
+          <th class="cell-right">Sisa</th>
+          <th>Rencana bayar</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in open_bills %}
+        {% set bill = row.bill %}
+        <tr>
+          <td>{{ bill.bill_date|ddmmyyyy }}</td>
+          <td>
+            <a class="link-small" href="{{ url_for(bills_blueprint ~ '.bills_detail', bill_id=bill.bill_id) }}">
+              {{ bill.description or ("Bill #" ~ bill.bill_id) }}
+            </a>
+          </td>
+          <td>
+            <span class="status-pill status-{{ bill.status }}">
+              {{ bill.status }}
+            </span>
+          </td>
+          <td class="cell-right">Rp {{ bill.amount|idr }}</td>
+          <td class="cell-right">Rp {{ row.remaining|idr }}</td>
+          <td>{{ row.planned_wallet_name or "-" }}</td>
+          <td style="text-align:right;">
+            <a class="link-small" href="{{ url_for(bills_blueprint ~ '.bills_detail', bill_id=bill.bill_id) }}">
+              Detail
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card" style="margin-bottom:1rem;">
+    <h2>Tidak ada tagihan terbuka</h2>
+    <p class="note">Semua tagihan di periode ini sudah lunas atau dibatalkan.</p>
+  </div>
+  {% endif %}
+
+    <div class="card">
+      <h2>Reimburse menunggu</h2>
+      {% if reimburse_items %}
+      <div style="margin-bottom: 0.65rem;">
+        <div class="summary-row">
+          <span>Total perlu reimburse</span>
+          <span><strong>Rp {{ reimburse_total|idr }}</strong></span>
+        </div>
+        {% if reimburse_breakdown %}
+        <div class="note" style="margin-top: 0.35rem;">
+          Rincian per dompet:
+          {% for row in reimburse_breakdown %}
+            <div style="display:flex; justify-content:space-between; gap:0.5rem;">
+              <span>{{ row.wallet_name }}</span>
+              <span>Rp {{ row.amount|idr }}</span>
+            </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      <table class="table table-compact">
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            {% if bills_blueprint == "admin" %}
+            <th>Vendor</th>
+            {% endif %}
+            <th>Tagihan</th>
+            <th>Dompet dibayar</th>
+            <th class="cell-right">Jumlah</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in reimburse_items %}
+          <tr>
+            <td>{{ row.bill_date|ddmmyyyy }}</td>
+            {% if bills_blueprint == "admin" %}
+            <td>{{ row.vendor_name }}</td>
+            {% endif %}
+            <td>
+              <a class="link-small" href="{{ url_for(bills_blueprint ~ '.bills_detail', bill_id=row.bill_id) }}">
+                {{ row.description or ("Bill #" ~ row.bill_id) }}
+              </a>
+            </td>
+            <td>{{ row.wallet_name }}</td>
+            <td class="cell-right">Rp {{ row.amount|idr }}</td>
+            <td>
+              <form
+                method="post"
+                action="{{ url_for(bills_blueprint ~ '.bills_reimburse') if bills_blueprint != 'admin' else url_for('admin.wallet_reimburse') }}"
+                onsubmit="return confirm('Konfirmasi reimburse tagihan ini?');"
+              >
+                <input type="hidden" name="payment_id" value="{{ row.payment_id }}" />
+                <select class="input" name="from_wallet_id" required>
+                  <option value="">Pilih dompet</option>
+                  {% for w in wallets %}
+                  <option value="{{ w.wallet_id }}">{{ w.name }}</option>
+                  {% endfor %}
+                </select>
+                <button class="button button-secondary" type="submit" style="margin-top:0.35rem;">
+                  Reimburse
+                </button>
+              </form>
+              {% if bills_blueprint == "admin" and current_user.role in ["admin", "manager"] %}
+              <form
+                method="post"
+                action="{{ url_for('admin.wallet_reimburse_cancel') }}"
+                onsubmit="return confirm('Batalkan reimburse tagihan ini?');"
+              >
+                <input type="hidden" name="payment_id" value="{{ row.payment_id }}" />
+                <button class="button button-secondary" type="submit" style="margin-top:0.35rem;">
+                  Batalkan reimburse
+                </button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="note">Tidak ada reimburse yang menunggu.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

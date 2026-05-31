@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Laporan Arus Kas{% endblock %}
+
+{% block content %}
+<style>
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+
+  .summary-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    background: #ffffff;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  }
+
+  .summary-card .label {
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+
+  .summary-card .value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin-top: 0.1rem;
+  }
+
+  .filters-card {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .note-box {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 0.9rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .breakdown-list {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .breakdown-row {
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  .breakdown-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    color: #0f172a;
+  }
+
+  .breakdown-head .label {
+    font-weight: 600;
+  }
+
+  .breakdown-head .percent {
+    color: #64748b;
+  }
+
+  .bar-track {
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #0f172a, #38bdf8);
+    border-radius: 999px;
+  }
+</style>
+
+<div class="container">
+  <div class="card" style="margin-bottom: 0.75rem;">
+    <h1>Laporan Arus Kas</h1>
+    <p style="color:#6b7280; margin-top:0.25rem;">
+      Bandingkan pemasukan POS (gross final) dengan pengeluaran kantor.
+    </p>
+  </div>
+
+  <div class="card" style="margin-bottom: 0.75rem;">
+    <form class="filters-card" method="get">
+      <div>
+        <label class="label" for="start">Mulai</label>
+        <input class="input" type="date" id="start" name="start" value="{{ start_date }}" />
+      </div>
+      <div>
+        <label class="label" for="end">Sampai</label>
+        <input class="input" type="date" id="end" name="end" value="{{ end_date }}" />
+      </div>
+      <div style="align-self:flex-end;">
+        <button class="button button-secondary" type="submit">Terapkan</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="label">Total pemasukan (POS)</div>
+      <div class="value">Rp {{ summary.income|idr }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Total pengeluaran (Wallet)</div>
+      <div class="value">Rp {{ summary.expense|idr }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Selisih</div>
+      <div class="value">Rp {{ summary.net|idr }}</div>
+    </div>
+  </div>
+
+  <div class="note-box">
+    Catatan: pengeluaran dihitung dari transaksi dompet keluar (from_wallet_id) kecuali
+    tipe transfer, ditambah pengeluaran kasir. Reimburse tidak menggandakan biaya.
+  </div>
+
+  <div class="card" style="margin-bottom: 0.75rem;">
+    <h2>Grafik Pengeluaran</h2>
+    {% if breakdown %}
+    <div class="summary" style="margin-bottom: 0.6rem;">
+      Total pengeluaran: Rp {{ breakdown_total|idr }}
+    </div>
+    <div class="breakdown-list">
+      {% for row in breakdown %}
+      <div class="breakdown-row">
+        <div class="breakdown-head">
+          <span class="label">{{ row.label }}</span>
+          <span class="amount">Rp {{ row.amount|idr }}</span>
+          <span class="percent">{{ row.percent }}%</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width: {{ row.percent }}%"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="summary">Belum ada pengeluaran di rentang tanggal ini.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    {% if daily %}
+    <table class="table table-compact">
+      <thead>
+        <tr>
+          <th>Tanggal</th>
+          <th>Pemasukan</th>
+          <th>Pengeluaran</th>
+          <th>Selisih</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in daily %}
+        <tr>
+          <td>{{ row.date|ddmmyyyy }}</td>
+          <td>Rp {{ row.income|idr }}</td>
+          <td>Rp {{ row.expense|idr }}</td>
+          <td>Rp {{ row.net|idr }}</td>
+          <td style="text-align:right;">
+            <a class="link-small" href="{{ url_for('admin.cashflow_day_report', date=row.date.isoformat()) }}">
+              Detail
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="summary">Belum ada data di rentang tanggal ini.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

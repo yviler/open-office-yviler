@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Dashboard Kasir{% endblock %}
+{% block content %}
+<style>
+  .filters-card {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-end;
+    flex-wrap: wrap;
+  }
+</style>
+<div class="container">
+  <h1>Dashboard Pengeluaran Kasir</h1>
+
+  <div class="layout-two-col" style="margin-top: 0.75rem">
+    <div class="left-col">
+      <div class="card" style="margin-bottom: 0.75rem">
+        <h2>Ringkasan Kas Penjualan</h2>
+        <div class="summary">
+          <div class="summary-row">
+            <span>Kas penjualan hari ini</span>
+            <span>{{ cash_balance|idr }}</span>
+          </div>
+          <div class="summary-row">
+            <span>Sumber</span>
+            <span>POS Analytics</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Pengeluaran Terakhir</h2>
+        <form class="filters-card" method="get" style="margin-bottom:0.6rem;">
+          <div>
+            <label class="label" for="start">Mulai</label>
+            <input class="input" type="date" id="start" name="start" value="{{ start_date }}" />
+          </div>
+          <div>
+            <label class="label" for="end">Sampai</label>
+            <input class="input" type="date" id="end" name="end" value="{{ end_date }}" />
+          </div>
+          <div style="align-self:flex-end;">
+            <button class="button button-secondary" type="submit">Terapkan</button>
+          </div>
+        </form>
+        {% if recent %}
+        <table class="table table-compact">
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Total</th>
+              <th>Baris</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in recent %}
+            <tr>
+              <td>{{ row.date|ddmmyyyy }}</td>
+              <td>{{ row.total|idr }}</td>
+              <td>{{ row.line_count }}</td>
+              <td style="text-align: right">
+                <a
+                  href="{{ url_for(cashier_blueprint ~ '.cashier_day', date=row.date.isoformat()) }}"
+                  class="link-small"
+                >
+                  Lihat detail
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <p style="font-size: 0.9rem">Belum ada data pengeluaran kasir.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="right-col">
+      <div class="card" style="margin-bottom: 0.75rem">
+        <h2>Aksi Cepat</h2>
+          <p style="font-size: 0.9rem; color: #6b7280">
+            Catat pengeluaran kasir harian dari kas penjualan.
+          </p>
+        <div style="display: flex; flex-direction: column; gap: 0.4rem">
+          <a href="{{ url_for(cashier_blueprint ~ '.cashier_input') }}" class="button">
+            Input pengeluaran baru
+          </a>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Lihat per Tanggal</h2>
+        <form method="get" action="{{ url_for(cashier_blueprint ~ '.cashier_day') }}">
+          <div class="form-group">
+            <label class="label" for="view_date">Tanggal</label>
+            <input
+              class="input"
+              type="date"
+              id="view_date"
+              name="date"
+              value="{{ today }}"
+            />
+          </div>
+          <div style="text-align: right">
+            <button type="submit" class="button">Lihat</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
